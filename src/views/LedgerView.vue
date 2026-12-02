@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { Search } from "lucide-vue-next";
 import type {
   FinanceEdge,
   FinanceNode,
@@ -25,10 +24,8 @@ const emit = defineEmits<{
 const today = startOfDay(new Date());
 const selectedDate = ref<Date>(today);
 const isCalendarOpen = ref(false);
-const searchQuery = ref("");
 
 const isToday = computed(() => isSameDay(selectedDate.value, today));
-const searching = computed(() => searchQuery.value.trim().length > 0);
 
 const executedEdges = computed(() =>
   props.edges.filter((edge) => edge.executed_at),
@@ -41,23 +38,7 @@ const dayEdges = computed(() =>
   }),
 );
 
-const searchEdges = computed(() => {
-  const q = searchQuery.value.trim().toLocaleLowerCase();
-  if (!q) return [];
-  return executedEdges.value.filter((edge) => {
-    const from = props.nodeMap.get(edge.from_node_id)?.name ?? "";
-    const to = props.nodeMap.get(edge.to_node_id)?.name ?? "";
-    const tags = (edge.tag_ids || [])
-      .map((id) => props.tagMap.get(id)?.name ?? "")
-      .join(" ");
-    const haystack = `${edge.memo ?? ""} ${from} ${to} ${tags}`.toLocaleLowerCase();
-    return haystack.includes(q);
-  });
-});
-
-const visibleEdges = computed(() =>
-  searching.value ? searchEdges.value : dayEdges.value,
-);
+const visibleEdges = computed(() => dayEdges.value);
 
 const transactionDays = computed(() => {
   const days = new Set<string>();
@@ -100,7 +81,6 @@ function onTouchEnd(e: TouchEvent): void {
   const dy = t.clientY - touchStartY;
   touchStartX = null;
   touchStartY = null;
-  if (searching.value) return;
   if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
   shiftDay(dx < 0 ? 1 : -1);
 }
@@ -118,19 +98,7 @@ function onTouchEnd(e: TouchEvent): void {
       @open-calendar="isCalendarOpen = true"
     />
 
-    <!-- 搜尋：有輸入時跳出當天限制，改搜全部日期 -->
-    <div class="search-row">
-      <Search :size="15" class="search-icon" />
-      <input
-        v-model="searchQuery"
-        type="search"
-        placeholder="搜尋備註、節點、標籤…"
-        aria-label="搜尋收據"
-      />
-      <button v-if="searching" class="search-clear" @click="searchQuery = ''">✕</button>
-    </div>
-
-    <!-- 當天（或搜尋結果）收據清單，左右滑可切天 -->
+    <!-- 當天收據清單，左右滑可切天 -->
     <div
       class="feed-swipe-area"
       @touchstart="onTouchStart"
@@ -140,8 +108,6 @@ function onTouchEnd(e: TouchEvent): void {
         :edges="visibleEdges"
         :node-map="nodeMap"
         :tag-map="tagMap"
-        :searching="searching"
-        :search-query="searchQuery.trim()"
         :on-select-edge="(edge) => emit('editEdge', edge)"
         :on-open-entry="() => emit('openEntry')"
       />
@@ -163,37 +129,6 @@ function onTouchEnd(e: TouchEvent): void {
   flex: 1;
   display: flex;
   flex-direction: column;
-}
-.search-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 8px 16px 0;
-  padding: 8px 12px;
-  border: 1px solid var(--border-light);
-  border-radius: 999px;
-  background: var(--bg-surface);
-}
-.search-icon {
-  color: var(--text-secondary);
-  flex-shrink: 0;
-}
-.search-row input {
-  flex: 1;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  font-size: 13px;
-  color: var(--text-primary);
-  min-width: 0;
-}
-.search-clear {
-  border: 0;
-  background: none;
-  color: var(--text-secondary);
-  cursor: pointer;
-  font-size: 12px;
-  padding: 2px 4px;
 }
 .feed-swipe-area {
   flex: 1;
