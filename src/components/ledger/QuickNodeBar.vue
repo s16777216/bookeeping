@@ -10,7 +10,7 @@ const props = defineProps<{
 const emit = defineEmits<{ (e: "selectNode", node: FinanceNode): void }>();
 const mine = computed(() => props.nodes.filter((node) => node.owner === "me"));
 const money = (node: FinanceNode) =>
-  `NT$ ${new Intl.NumberFormat("zh-TW").format(Math.abs(props.getNodeBalance(node.id)))}`;
+  `NT$ ${new Intl.NumberFormat("zh-TW").format(props.getNodeBalance(node.id))}`;
 </script>
 <template>
   <div class="node-bar-container">
@@ -27,7 +27,9 @@ const money = (node: FinanceNode) =>
         <NodeIcon :name="node.icon" :color="node.color" :size="18" />
         <span
           ><b>{{ node.name }}</b
-          ><small>{{ money(node) }}</small></span
+          ><small :class="{ 'is-negative': props.getNodeBalance(node.id) < 0 }">{{
+            money(node)
+          }}</small></span
         >
       </button>
     </div>
@@ -68,5 +70,8 @@ const money = (node: FinanceNode) =>
 }
 .node-chip small {
   color: var(--text-secondary);
+}
+.node-chip small.is-negative {
+  color: var(--accent-expense);
 }
 </style>
