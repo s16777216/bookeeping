@@ -6,8 +6,6 @@ const props = defineProps<{
   edges: FinanceEdge[];
   nodeMap: Map<string, FinanceNode>;
   tagMap: Map<string, FinanceTag>;
-  searching: boolean;
-  searchQuery: string;
   onSelectEdge: (edge: FinanceEdge) => void;
   onOpenEntry: () => void;
 }>();
@@ -16,7 +14,7 @@ const props = defineProps<{
 <template>
   <div class="receipt-feed-container">
     <div class="feed-header-row">
-      <h3>{{ props.searching ? `搜尋結果（全部日期）` : "已執行交易" }}</h3>
+      <h3>已執行交易</h3>
       <span class="count">{{ props.edges.length }} 筆</span>
     </div>
 
@@ -30,11 +28,8 @@ const props = defineProps<{
     />
 
     <div v-if="!props.edges.length" class="empty">
-      <p v-if="props.searching">沒有符合「{{ props.searchQuery }}」的交易。</p>
-      <template v-else>
-        <p>這天還沒有交易，記一筆吧。</p>
-        <button class="empty-cta" @click="props.onOpenEntry">＋ 記一筆</button>
-      </template>
+      <p>這天還沒有交易，記一筆吧。</p>
+      <button class="empty-cta" @click="props.onOpenEntry">＋ 記一筆</button>
     </div>
   </div>
 </template>
