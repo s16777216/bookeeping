@@ -16,6 +16,7 @@ const props = defineProps<{
   edge: FinanceEdge;
   nodeMap: Map<string, FinanceNode>;
   tagMap: Map<string, FinanceTag>;
+  onComplete?: () => void;
 }>();
 
 const emit = defineEmits<{
@@ -53,7 +54,13 @@ const tagNames = computed(() =>
 const date = computed(() =>
   new Date(props.edge.executed_at || props.edge.created_at).toLocaleString(
     "zh-TW",
-    { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" },
+    {
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    },
   ),
 );
 </script>
@@ -73,15 +80,16 @@ const date = computed(() =>
         {{ kind }}
       </span>
       <div class="header-right">
-        <span v-if="edge.receipt_no" class="receipt-no">{{ edge.receipt_no }}</span>
+        <span v-if="hasItems && !edge.memo" class="items-count-badge">
+          <Layers :size="12" />
+          <span>{{ itemCount }} 項明細</span>
+        </span>
         <small>{{ pending ? "建立於" : "執行於" }} {{ date }}</small>
       </div>
     </header>
 
-    <div class="card-title-row">
-      <strong>{{
-        edge.memo || `${from?.name || "未知"} → ${to?.name || "未知"}`
-      }}</strong>
+    <div v-if="edge.memo" class="card-title-row">
+      <strong>{{ edge.memo }}</strong>
       <span v-if="hasItems" class="items-count-badge">
         <Layers :size="12" />
         <span>{{ itemCount }} 項明細</span>
@@ -108,10 +116,20 @@ const date = computed(() =>
       <b :class="kind === '收入' ? 'income' : kind === '支出' ? 'expense' : ''">
         NT$ {{ new Intl.NumberFormat("zh-TW").format(edge.amount) }}
       </b>
-      <div class="execution-badge" :class="{ 'is-pending': pending }">
-        <Clock v-if="pending" :size="12" />
-        <CheckCircle2 v-else :size="12" />
-        <span>{{ pending ? "未執行" : "已完成" }}</span>
+      <div class="footer-right">
+        <button
+          v-if="pending && props.onComplete"
+          class="complete-btn"
+          @click.stop="props.onComplete"
+        >
+          <CheckCircle2 :size="12" />
+          <span>標記已執行</span>
+        </button>
+        <div class="execution-badge" :class="{ 'is-pending': pending }">
+          <Clock v-if="pending" :size="12" />
+          <CheckCircle2 v-else :size="12" />
+          <span>{{ pending ? "未執行" : "已完成" }}</span>
+        </div>
       </div>
     </footer>
   </article>
@@ -153,15 +171,6 @@ footer {
   display: flex;
   align-items: center;
   gap: 6px;
-}
-.receipt-no {
-  font-size: 10px;
-  font-family: "JetBrains Mono", monospace;
-  background: var(--bg-container);
-  border: 1px solid var(--border-light);
-  border-radius: 4px;
-  padding: 1px 4px;
-  color: var(--text-secondary);
 }
 .card header,
 small {
@@ -245,5 +254,23 @@ footer {
 }
 .execution-badge.is-pending {
   color: var(--text-secondary);
+}
+.footer-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.complete-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 500;
+  padding: 4px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--accent-income);
+  background: transparent;
+  color: var(--accent-income);
+  cursor: pointer;
 }
 </style>
