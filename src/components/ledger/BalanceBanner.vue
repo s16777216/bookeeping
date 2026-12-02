@@ -15,9 +15,8 @@ function formatAmount(amount: number): string {
     <div class="banner-card">
       <div class="balance-label">總資產 TOTAL BALANCE</div>
       <div class="balance-amount font-mono">
-        <span class="currency-symbol">$</span
+        <span class="currency-symbol">NT$</span
         >{{ formatAmount(props.metrics.totalAssets) }}
-        <span class="currency-unit">TWD</span>
       </div>
 
       <div class="metrics-divider"></div>
@@ -26,20 +25,20 @@ function formatAmount(amount: number): string {
         <div class="metric-item">
           <div class="metric-label">＋ 收入 INFLOW</div>
           <div class="metric-value text-income font-mono">
-            +${{ formatAmount(props.metrics.totalIncome) }}
+            +NT$ {{ formatAmount(props.metrics.totalIncome) }}
           </div>
         </div>
         <div class="metric-separator"></div>
         <div class="metric-item">
           <div class="metric-label">－ 支出 OUTFLOW</div>
           <div class="metric-value text-expense font-mono">
-            -${{ formatAmount(props.metrics.totalExpense) }}
+            -NT$ {{ formatAmount(props.metrics.totalExpense) }}
           </div>
         </div>
       </div>
       <div class="pending-row">
-        <span>待收 ${{ formatAmount(props.metrics.totalReceivables) }}</span>
-        <span>待付 ${{ formatAmount(props.metrics.totalPayables) }}</span>
+        <span>待收 NT$ {{ formatAmount(props.metrics.totalReceivables) }}</span>
+        <span>待付 NT$ {{ formatAmount(props.metrics.totalPayables) }}</span>
       </div>
     </div>
   </div>
@@ -81,13 +80,6 @@ function formatAmount(amount: number): string {
   font-weight: 500;
   margin-right: 2px;
   color: var(--text-secondary);
-}
-
-.currency-unit {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--text-secondary);
-  margin-left: 4px;
 }
 
 .metrics-divider {
