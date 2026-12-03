@@ -350,6 +350,8 @@ defineExpose({
   reset: resetAll,
   setValue,
   backspace: () => handleKeypadPress("⌫"),
+  /** 等同按下 =：結算目前算式（儲存時自動結算用） */
+  evaluate: () => handleKeypadPress("="),
 });
 </script>
 
