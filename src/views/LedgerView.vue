@@ -25,8 +25,6 @@ const today = startOfDay(new Date());
 const selectedDate = ref<Date>(today);
 const isCalendarOpen = ref(false);
 
-const isToday = computed(() => isSameDay(selectedDate.value, today));
-
 const executedEdges = computed(() =>
   props.edges.filter((edge) => edge.executed_at),
 );
@@ -89,10 +87,8 @@ function onTouchEnd(e: TouchEvent): void {
     <!-- 日期切換列：箭頭逐日切，點日期開月曆選日 -->
     <DateSwitcher
       :selected-date="selectedDate"
-      :is-today="isToday"
       @prev="shiftDay(-1)"
       @next="shiftDay(1)"
-      @today="goToday"
       @open-calendar="isCalendarOpen = true"
     />
 
