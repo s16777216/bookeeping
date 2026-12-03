@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from "vue";
+import { computed, ref, onMounted } from "vue";
 import { useGraphEngine } from "@/composables/useGraphEngine";
 import type { FinanceEdge, FinanceNode, ReceiptItem } from "@/types/finance";
 
@@ -7,6 +7,7 @@ import HeaderBar from "@/components/common/HeaderBar.vue";
 import LedgerView from "@/views/LedgerView.vue";
 import GraphView from "@/views/GraphView.vue";
 import NodesView from "@/views/NodesView.vue";
+import PendingView from "@/views/PendingView.vue";
 import ReceiptFormSheet from "@/components/sheets/ReceiptFormSheet.vue";
 import BottomNavBar from "@/components/common/BottomNavBar.vue";
 
@@ -26,16 +27,23 @@ const {
   archiveNode,
   createEdge,
   updateEdge,
+  completeEdge,
   softDeleteEdge,
   createTag,
   renameTag,
   archiveTag,
 } = useGraphEngine();
 
-const currentTab = ref<"ledger" | "graph" | "nodes">("ledger");
+const currentTab = ref<"ledger" | "graph" | "nodes" | "pending">("ledger");
 const isReceiptFormOpen = ref<boolean>(false);
 const initialFromNode = ref<FinanceNode | null>(null);
 const selectedEdge = ref<FinanceEdge | null>(null);
+
+const pendingCount = computed(() => edges.value.filter((e) => !e.executed_at).length);
+
+async function handleCompleteEdge(edge: FinanceEdge) {
+  await completeEdge(edge.id);
+}
 
 onMounted(async () => {
   await init();
@@ -91,14 +99,22 @@ async function handleReceiptDelete(id: string) {
     <!-- 1. 收據帳本分頁 (Ledger Tab) -->
     <main v-if="currentTab === 'ledger'" class="tab-content">
       <LedgerView
-        :metrics="summaryMetrics"
-        :nodes="nodes"
         :edges="edges"
         :node-map="nodeMap"
         :tag-map="tagMap"
-        :get-node-balance="getNodeBalance"
         @open-entry="handleOpenEntry"
         @edit-edge="handleEditEdge"
+      />
+    </main>
+
+    <!-- 1b. 待執行分頁 (Pending Tab) -->
+    <main v-else-if="currentTab === 'pending'" class="tab-content">
+      <PendingView
+        :edges="edges"
+        :node-map="nodeMap"
+        :tag-map="tagMap"
+        :on-select-edge="handleEditEdge"
+        :on-complete-edge="handleCompleteEdge"
       />
     </main>
 
@@ -141,6 +157,7 @@ async function handleReceiptDelete(id: string) {
     <!-- 底部導航與懸浮記帳按鈕 -->
     <BottomNavBar
       :current-tab="currentTab"
+      :pending-count="pendingCount"
       @change-tab="(tab) => (currentTab = tab)"
       @open-entry="() => handleOpenEntry()"
     />

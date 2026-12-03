@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { Receipt, Network, Plus, WalletCards } from "lucide-vue-next";
+import { Receipt, Network, Plus, WalletCards, Clock } from "lucide-vue-next";
 
 const props = defineProps<{
-  currentTab: "ledger" | "graph" | "nodes";
+  currentTab: "ledger" | "graph" | "nodes" | "pending";
+  pendingCount: number;
 }>();
 
 const emit = defineEmits<{
-  (e: "changeTab", tab: "ledger" | "graph" | "nodes"): void;
+  (e: "changeTab", tab: "ledger" | "graph" | "nodes" | "pending"): void;
   (e: "openEntry"): void;
 }>();
 </script>
@@ -20,6 +21,18 @@ const emit = defineEmits<{
     >
       <span class="nav-icon"><Receipt :size="20" :stroke-width="props.currentTab === 'ledger' ? 2.25 : 1.75" /></span>
       <span class="nav-label">收據</span>
+    </button>
+
+    <button
+      class="nav-item"
+      :class="{ active: props.currentTab === 'pending' }"
+      @click="emit('changeTab', 'pending')"
+    >
+      <span class="nav-icon">
+        <Clock :size="20" :stroke-width="props.currentTab === 'pending' ? 2.25 : 1.75" />
+        <span v-if="props.pendingCount" class="nav-badge">{{ props.pendingCount }}</span>
+      </span>
+      <span class="nav-label">待執行</span>
     </button>
 
     <button
@@ -93,10 +106,28 @@ const emit = defineEmits<{
 }
 
 .nav-icon {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
   height: 22px;
+}
+
+.nav-badge {
+  position: absolute;
+  top: -6px;
+  right: -12px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  border-radius: 999px;
+  background: var(--accent-expense);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .nav-label {
