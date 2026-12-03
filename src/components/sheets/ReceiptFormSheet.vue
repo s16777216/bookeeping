@@ -458,7 +458,7 @@ function submit() {
       <CalculatorKeypad ref="keypadRef" @change="handleCalculatorChange" />
 
       <label>
-        備註
+        標題
         <input v-model="memo" placeholder="例如：全聯週末採買、好市多" />
       </label>
 
