@@ -27,7 +27,6 @@ const emit = defineEmits<{
 
     <button class="date-btn" @click="emit('openCalendar')">
       <span class="date-text">{{ formatDay(props.selectedDate) }}</span>
-      <span v-if="props.isToday" class="today-label">今天</span>
     </button>
 
     <button
@@ -90,10 +89,6 @@ const emit = defineEmits<{
   font-size: 17px;
   font-weight: 700;
   font-family: "JetBrains Mono", monospace;
-}
-.today-label {
-  font-size: 11px;
-  color: var(--text-secondary);
 }
 .today-btn {
   flex-shrink: 0;
