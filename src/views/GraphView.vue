@@ -15,7 +15,7 @@ defineProps<{
   payables: CounterpartyBalance[];
 }>();
 const money = (amount: number) =>
-  new Intl.NumberFormat("zh-TW").format(Math.abs(amount));
+  new Intl.NumberFormat("zh-TW").format(amount);
 </script>
 <template>
   <div class="graph-view-container animate-fade-in">
@@ -37,7 +37,9 @@ const money = (amount: number) =>
           <NodeIcon :name="node.icon" :color="node.color" :size="16" />
           <span>{{ node.name }}</span>
         </span>
-        <b>NT$ {{ money(getNodeBalance(node.id)) }}</b>
+        <b :class="{ expense: getNodeBalance(node.id) < 0 }"
+          >NT$ {{ money(getNodeBalance(node.id)) }}</b
+        >
       </div>
     </section>
     <section>
