@@ -38,6 +38,8 @@ const currentTab = ref<"ledger" | "graph" | "nodes" | "pending">("ledger");
 const isReceiptFormOpen = ref<boolean>(false);
 const initialFromNode = ref<FinanceNode | null>(null);
 const selectedEdge = ref<FinanceEdge | null>(null);
+/** 新增模式時表單執行日期的預設值（由收據頁所選那天帶入，未指定為今天） */
+const entryDefaultDate = ref<Date | null>(null);
 
 const pendingCount = computed(() => edges.value.filter((e) => !e.executed_at).length);
 
@@ -49,9 +51,10 @@ onMounted(async () => {
   await init();
 });
 
-function handleOpenEntry(node?: FinanceNode) {
+function handleOpenEntry(node?: FinanceNode, date?: Date) {
   selectedEdge.value = null;
   initialFromNode.value = node || null;
+  entryDefaultDate.value = date ?? null;
   isReceiptFormOpen.value = true;
 }
 
@@ -102,7 +105,7 @@ async function handleReceiptDelete(id: string) {
         :edges="edges"
         :node-map="nodeMap"
         :tag-map="tagMap"
-        @open-entry="handleOpenEntry"
+        @open-entry="(date) => handleOpenEntry(undefined, date)"
         @edit-edge="handleEditEdge"
       />
     </main>
@@ -146,6 +149,7 @@ async function handleReceiptDelete(id: string) {
       :tags="tags"
       :initial-from-node="initialFromNode"
       :initial-edge="selectedEdge"
+      :default-date="entryDefaultDate"
       :on-create-tag="createTag"
       :on-rename-tag="renameTag"
       :on-archive-tag="archiveTag"
