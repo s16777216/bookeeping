@@ -49,9 +49,7 @@ const transactionDays = computed(() => {
 });
 
 function shiftDay(n: number): void {
-  const next = addDays(selectedDate.value, n);
-  if (startOfDay(next).getTime() > today.getTime()) return;
-  selectedDate.value = startOfDay(next);
+  selectedDate.value = startOfDay(addDays(selectedDate.value, n));
 }
 
 function goToday(): void {
