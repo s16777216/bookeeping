@@ -32,7 +32,6 @@ const emit = defineEmits<{
     <button
       class="arrow-btn"
       aria-label="後一天"
-      :disabled="props.isToday"
       @click="emit('next')"
     >
       <ChevronRight :size="20" />
