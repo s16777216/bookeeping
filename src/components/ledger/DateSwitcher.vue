@@ -4,13 +4,11 @@ import { formatDay } from "@/utils/date";
 
 const props = defineProps<{
   selectedDate: Date;
-  isToday: boolean;
 }>();
 
 const emit = defineEmits<{
   (e: "prev"): void;
   (e: "next"): void;
-  (e: "today"): void;
   (e: "openCalendar"): void;
 }>();
 </script>
@@ -35,14 +33,6 @@ const emit = defineEmits<{
       @click="emit('next')"
     >
       <ChevronRight :size="20" />
-    </button>
-
-    <button
-      v-if="!props.isToday"
-      class="today-btn"
-      @click="emit('today')"
-    >
-      回到今天
     </button>
   </div>
 </template>
@@ -88,15 +78,5 @@ const emit = defineEmits<{
   font-size: 17px;
   font-weight: 700;
   font-family: "JetBrains Mono", monospace;
-}
-.today-btn {
-  flex-shrink: 0;
-  border: 1px solid var(--border-light);
-  border-radius: 999px;
-  background: var(--bg-container);
-  color: var(--text-primary);
-  font-size: 12px;
-  padding: 8px 12px;
-  cursor: pointer;
 }
 </style>
