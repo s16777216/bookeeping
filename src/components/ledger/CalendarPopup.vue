@@ -46,10 +46,6 @@ const cells = computed(() => {
   return list;
 });
 
-function isFuture(date: Date): boolean {
-  return startOfDay(date).getTime() > today.getTime();
-}
-
 function prevMonth(): void {
   cursor.value = new Date(cursor.value.getFullYear(), cursor.value.getMonth() - 1, 1);
 }
@@ -59,7 +55,6 @@ function nextMonth(): void {
 }
 
 function pick(date: Date): void {
-  if (isFuture(date)) return;
   emit("select", startOfDay(date));
 }
 
@@ -75,11 +70,7 @@ function goToday(): void {
         <b>{{ monthLabel }}</b>
         <div class="cal-nav">
           <button aria-label="上個月" @click="prevMonth"><ChevronLeft :size="18" /></button>
-          <button
-            aria-label="下個月"
-            :disabled="cursor.getFullYear() === today.getFullYear() && cursor.getMonth() === today.getMonth()"
-            @click="nextMonth"
-          >
+          <button aria-label="下個月" @click="nextMonth">
             <ChevronRight :size="18" />
           </button>
           <button class="cal-close" aria-label="關閉" @click="emit('close')"><X :size="18" /></button>
@@ -98,10 +89,9 @@ function goToday(): void {
             'is-blank': !cell.date,
             'is-today': cell.date && isSameDay(cell.date, today),
             'is-selected': cell.date && isSameDay(cell.date, props.selectedDate),
-            'is-future': cell.date && isFuture(cell.date),
             'has-txn': cell.date && props.transactionDays.has(toDayKey(cell.date)),
           }"
-          :disabled="!cell.date || isFuture(cell.date)"
+          :disabled="!cell.date"
           @click="cell.date && pick(cell.date)"
         >
           <span v-if="cell.date">{{ cell.date.getDate() }}</span>
@@ -202,10 +192,6 @@ function goToday(): void {
   background: var(--text-primary);
   color: #fff;
   font-weight: 700;
-}
-.cal-day.is-future {
-  opacity: 0.3;
-  cursor: default;
 }
 .cal-day .dot {
   position: absolute;
