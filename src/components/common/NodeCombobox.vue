@@ -122,6 +122,8 @@ function onKeydown(event: KeyboardEvent) {
       selectNode(filtered.value[highlighted.value]);
     }
   } else if (event.key === "Escape") {
+    // 只關下拉，不要讓事件冒泡到 BaseSheet 把整個表單關掉
+    event.stopPropagation();
     open.value = false;
     syncQuery();
   }
