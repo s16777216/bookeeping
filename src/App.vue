@@ -150,6 +150,7 @@ async function handleReceiptDelete(id: string) {
       :initial-from-node="initialFromNode"
       :initial-edge="selectedEdge"
       :default-date="entryDefaultDate"
+      :on-create-node="(name) => createNode({ name, owner: 'external' })"
       :on-create-tag="createTag"
       :on-rename-tag="renameTag"
       :on-archive-tag="archiveTag"

@@ -1,0 +1,259 @@
+<script setup lang="ts">
+import { computed, ref, watch } from "vue";
+import { Plus } from "lucide-vue-next";
+import type { FinanceNode } from "@/types/finance";
+
+/**
+ * 節點搜尋框（combobox）：打字篩選節點，找不到就直接新增。
+ * 快速新增的節點預設為外部對象（新店家、新朋友最常見）；
+ * 要改成我的帳戶可在節點管理頁編輯。
+ */
+const props = defineProps<{
+  modelValue: string;
+  nodes: FinanceNode[];
+  /** 無障礙標籤：「從」或「到」 */
+  label: string;
+  /** 下拉對齊方向：右側欄位用 right，避免下拉超出畫面右緣 */
+  align?: "left" | "right";
+  onCreateNode: (name: string) => Promise<FinanceNode>;
+}>();
+
+const emit = defineEmits<{
+  (e: "update:modelValue", id: string): void;
+}>();
+
+const query = ref("");
+const inputRef = ref<HTMLInputElement | null>(null);
+const open = ref(false);
+const highlighted = ref(0);
+const creating = ref(false);
+const createError = ref("");
+
+const selectedNode = computed(
+  () => props.nodes.find((node) => node.id === props.modelValue) ?? null,
+);
+
+function syncQuery() {
+  query.value = selectedNode.value?.name ?? "";
+}
+watch(
+  () => [props.modelValue, props.nodes],
+  syncQuery,
+  { immediate: true },
+);
+
+const trimmedQuery = computed(() => query.value.trim());
+const filtered = computed(() => {
+  const q = trimmedQuery.value.toLowerCase();
+  if (!q) return props.nodes;
+  return props.nodes.filter((node) =>
+    node.name.toLowerCase().includes(q),
+  );
+});
+const hasExactMatch = computed(() =>
+  props.nodes.some(
+    (node) =>
+      node.name.trim().toLowerCase() === trimmedQuery.value.toLowerCase(),
+  ),
+);
+const showCreateRow = computed(
+  () => trimmedQuery.value.length > 0 && !hasExactMatch.value,
+);
+/** 下拉列總數（節點列 + 新增列） */
+const rowCount = computed(
+  () => filtered.value.length + (showCreateRow.value ? 1 : 0),
+);
+
+function selectNode(node: FinanceNode) {
+  emit("update:modelValue", node.id);
+  query.value = node.name;
+  open.value = false;
+  createError.value = "";
+}
+
+async function createAndSelect() {
+  const name = trimmedQuery.value;
+  if (!name || creating.value) return;
+  creating.value = true;
+  createError.value = "";
+  try {
+    const node = await props.onCreateNode(name);
+    emit("update:modelValue", node.id);
+    query.value = node.name;
+    open.value = false;
+  } catch {
+    createError.value = "新增失敗，請再試一次";
+  } finally {
+    creating.value = false;
+  }
+}
+
+function onFocus() {
+  open.value = true;
+  highlighted.value = 0;
+  // 全選現有名稱，打字即取代（不會接到舊名字後面）
+  inputRef.value?.select();
+}
+
+function onBlur() {
+  // 用 mousedown.prevent 攔截選項點擊，所以走到這裡就是真的離開：
+  // 關閉下拉、把未送出的輸入還原成已選節點名稱
+  open.value = false;
+  syncQuery();
+}
+
+function onKeydown(event: KeyboardEvent) {
+  if (event.key === "ArrowDown") {
+    event.preventDefault();
+    open.value = true;
+    highlighted.value = Math.min(highlighted.value + 1, rowCount.value - 1);
+  } else if (event.key === "ArrowUp") {
+    event.preventDefault();
+    highlighted.value = Math.max(highlighted.value - 1, 0);
+  } else if (event.key === "Enter") {
+    event.preventDefault();
+    if (!open.value) return;
+    if (
+      showCreateRow.value &&
+      highlighted.value === filtered.value.length
+    ) {
+      void createAndSelect();
+    } else if (filtered.value[highlighted.value]) {
+      selectNode(filtered.value[highlighted.value]);
+    }
+  } else if (event.key === "Escape") {
+    // 只關下拉，不要讓事件冒泡到 BaseSheet 把整個表單關掉
+    event.stopPropagation();
+    open.value = false;
+    syncQuery();
+  }
+}
+</script>
+
+<template>
+  <div class="node-combobox">
+    <input
+      ref="inputRef"
+      v-model="query"
+      type="text"
+      role="combobox"
+      :aria-expanded="open"
+      aria-autocomplete="list"
+      :aria-label="label"
+      :placeholder="label === '從' ? '從哪個帳戶' : '到哪個對象'"
+      autocomplete="off"
+      @focus="onFocus"
+      @blur="onBlur"
+      @input="open = true"
+      @keydown="onKeydown"
+    />
+    <div v-if="open" class="combo-list" :class="align ?? 'left'" role="listbox">
+      <button
+        v-for="(node, index) in filtered"
+        :key="node.id"
+        type="button"
+        class="combo-option"
+        :class="{ highlighted: highlighted === index }"
+        role="option"
+        :aria-selected="node.id === modelValue"
+        @mousedown.prevent="selectNode(node)"
+        @mouseenter="highlighted = index"
+      >
+        {{ node.name }}
+      </button>
+      <button
+        v-if="showCreateRow"
+        type="button"
+        class="combo-option create-row"
+        :class="{ highlighted: highlighted === filtered.length }"
+        role="option"
+        :disabled="creating"
+        @mousedown.prevent="createAndSelect"
+        @mouseenter="highlighted = filtered.length"
+      >
+        <Plus :size="14" />
+        {{ creating ? "新增中…" : `新增「${trimmedQuery}」` }}
+      </button>
+      <p v-if="filtered.length === 0 && !showCreateRow" class="combo-empty">
+        沒有符合的節點
+      </p>
+      <p v-if="createError" class="combo-error">{{ createError }}</p>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.node-combobox {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.node-combobox input {
+  width: 100%;
+  box-sizing: border-box;
+  text-overflow: ellipsis;
+}
+
+.combo-list {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 50;
+  width: max-content;
+  min-width: 100%;
+  max-width: min(300px, calc(100vw - 40px));
+  max-height: 200px;
+  overflow-y: auto;
+  background: var(--bg-container);
+  border: 1px solid var(--border-light);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  padding: 4px;
+}
+
+.combo-list.right {
+  left: auto;
+  right: 0;
+}
+
+.combo-option {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 14px;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.combo-option.highlighted {
+  background: var(--bg-surface);
+}
+
+.create-row {
+  color: var(--text-primary);
+  font-weight: 600;
+  border-top: 1px dashed var(--border-light);
+  border-radius: 0 0 6px 6px;
+}
+
+.combo-empty,
+.combo-error {
+  padding: 9px 10px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.combo-error {
+  color: var(--accent-expense);
+}
+</style>
