@@ -145,6 +145,9 @@ function switchMode(newMode: "single" | "items") {
 }
 
 function selectItem(index: number) {
+  if (index === focusedItemIndex.value) return;
+  // 切換品項前先結算目前這項，算式才不會在切換時遺失
+  keypadRef.value?.evaluate();
   focusedItemIndex.value = index;
   syncKeypadToFocusedItem();
 }
@@ -157,6 +160,8 @@ function syncKeypadToFocusedItem() {
 }
 
 function addItem() {
+  // 新增品項前先結算目前這項，算式才不會在切換時遺失
+  keypadRef.value?.evaluate();
   const newItem: DraftItem = {
     id: ulid(),
     name: "",
@@ -270,6 +275,14 @@ async function addTag() {
 }
 
 function submit() {
+  // 儲存時自動結算：不用先按 =，直接以目前算式結算
+  if (mode.value === "single") {
+    if (!isEvaluated.value) keypadRef.value?.evaluate();
+  } else {
+    const focused = items.value[focusedItemIndex.value];
+    if (focused && !focused.isEvaluated) keypadRef.value?.evaluate();
+  }
+
   if (isCalcError.value) {
     error.value = "計算出現錯誤，請先點擊 AC 重置";
     return;
@@ -290,12 +303,6 @@ function submit() {
     : null;
 
   if (mode.value === "single") {
-    // 單筆模式：必須按下 = 結算確認
-    if (!isEvaluated.value) {
-      error.value = "請先按下 = 完成結算確認金額";
-      return;
-    }
-
     const value = amount.value;
     if (!Number.isFinite(value) || value <= 0) {
       error.value = "請輸入正確的金額（需大於 0）";
@@ -327,7 +334,7 @@ function submit() {
         return;
       }
       if (!item.isEvaluated || item.amount <= 0) {
-        error.value = `第 ${i + 1} 項「${item.name}」尚未完成金額結算（需大於 0 且按下 =）`;
+        error.value = `第 ${i + 1} 項「${item.name}」金額需大於 0，請重新確認`;
         focusedItemIndex.value = i;
         syncKeypadToFocusedItem();
         return;
