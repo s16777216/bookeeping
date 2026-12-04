@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from "vue";
 import { ulid } from "ulid";
-import { Plus, Trash2, Layers, Receipt } from "lucide-vue-next";
+import { Plus, Trash2, Layers, Receipt, ArrowRight } from "lucide-vue-next";
 import type { FinanceEdge, FinanceNode, FinanceTag, ReceiptItem } from "@/types/finance";
 import BaseSheet from "@/components/sheets/BaseSheet.vue";
 import CalculatorKeypad from "@/components/common/CalculatorKeypad.vue";
@@ -388,24 +388,19 @@ function submit() {
         </button>
       </div>
 
-      <!-- 起點與終點帳戶/分類 -->
+      <!-- 起點與終點帳戶/分類：[ 從 ] → [ 到 ] -->
       <div class="node-selectors">
-        <label>
-          從
-          <select v-model="fromId">
-            <option v-for="node in activeNodes" :key="node.id" :value="node.id">
-              {{ node.name }}
-            </option>
-          </select>
-        </label>
-        <label>
-          到
-          <select v-model="toId">
-            <option v-for="node in activeNodes" :key="node.id" :value="node.id">
-              {{ node.name }}
-            </option>
-          </select>
-        </label>
+        <select v-model="fromId" aria-label="從">
+          <option v-for="node in activeNodes" :key="node.id" :value="node.id">
+            {{ node.name }}
+          </option>
+        </select>
+        <ArrowRight class="flow-arrow" :size="18" aria-hidden="true" />
+        <select v-model="toId" aria-label="到">
+          <option v-for="node in activeNodes" :key="node.id" :value="node.id">
+            {{ node.name }}
+          </option>
+        </select>
       </div>
 
       <!-- 多品項明細清單區塊 -->
@@ -635,9 +630,20 @@ function submit() {
 }
 
 .node-selectors {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.node-selectors select {
+  flex: 1;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+
+.flow-arrow {
+  flex-shrink: 0;
+  color: var(--text-secondary);
 }
 
 .quick-entry-form label {
