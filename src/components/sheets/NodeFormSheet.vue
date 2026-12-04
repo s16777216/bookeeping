@@ -8,6 +8,8 @@ import IconPickerSheet from "@/components/sheets/IconPickerSheet.vue";
 const props = defineProps<{
   isOpen: boolean;
   node: FinanceNode | null;
+  /** 新增模式時「我的帳戶」的預設狀態（未指定時不勾） */
+  defaultOwner?: NodeOwner;
   onCreate: (payload: {
     name: string;
     owner: NodeOwner;
@@ -56,7 +58,7 @@ watch(
         name.value = "";
         icon.value = "landmark";
         color.value = "#111827";
-        isMine.value = false;
+        isMine.value = (props.defaultOwner ?? "external") === "me";
       }
       error.value = "";
       isPickerOpen.value = false;
