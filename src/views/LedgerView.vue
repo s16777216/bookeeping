@@ -17,7 +17,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-  (e: "openEntry", node?: FinanceNode): void;
+  (e: "openEntry", date?: Date): void;
   (e: "editEdge", edge: FinanceEdge): void;
 }>();
 
@@ -103,7 +103,7 @@ function onTouchEnd(e: TouchEvent): void {
         :node-map="nodeMap"
         :tag-map="tagMap"
         :on-select-edge="(edge) => emit('editEdge', edge)"
-        :on-open-entry="() => emit('openEntry')"
+        :on-open-entry="() => emit('openEntry', selectedDate)"
       />
     </div>
 
