@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from "vue";
 import { ulid } from "ulid";
-import { Plus, Trash2, Layers, Receipt } from "lucide-vue-next";
+import { Plus, Trash2, Layers, Receipt, ArrowRight } from "lucide-vue-next";
 import type { FinanceEdge, FinanceNode, FinanceTag, ReceiptItem } from "@/types/finance";
 import BaseSheet from "@/components/sheets/BaseSheet.vue";
 import CalculatorKeypad from "@/components/common/CalculatorKeypad.vue";
@@ -20,6 +20,8 @@ const props = defineProps<{
   tags: FinanceTag[];
   initialFromNode?: FinanceNode | null;
   initialEdge?: FinanceEdge | null;
+  /** 新增模式時，執行日期欄位的預設值（未指定時為今天） */
+  defaultDate?: Date | null;
   onCreateTag: (name: string) => Promise<FinanceTag>;
   onRenameTag: (id: string, name: string) => Promise<void>;
   onArchiveTag: (id: string) => Promise<void>;
@@ -54,6 +56,9 @@ const fromId = ref("");
 const toId = ref("");
 const memo = ref("");
 const executed = ref(true);
+/** 執行日期（YYYY-MM-DD，供 date input 用）與當日時刻（儲存時沿用） */
+const dateValue = ref("");
+const timeRef = ref(new Date());
 const selectedTags = ref<string[]>([]);
 const tagInput = ref("");
 const managingTags = ref(false);
@@ -75,6 +80,18 @@ const activeNodes = computed(() => props.nodes);
 const totalItemsAmount = computed(() =>
   items.value.reduce((sum, item) => sum + (item.amount || 0), 0),
 );
+
+function toDateInputValue(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function combineDateTime(dateStr: string, time: Date): number {
+  const [y, m, d] = dateStr.split("-").map(Number);
+  return new Date(y, m - 1, d, time.getHours(), time.getMinutes(), time.getSeconds()).getTime();
+}
 
 function handleCalculatorChange(payload: {
   amount: number;
@@ -191,6 +208,9 @@ watch(
         memo.value = edge.memo || "";
         executed.value = Boolean(edge.executed_at);
         selectedTags.value = [...(edge.tag_ids || [])];
+        const base = new Date(edge.executed_at ?? edge.created_at);
+        dateValue.value = toDateInputValue(base);
+        timeRef.value = base;
 
         if (edge.items && edge.items.length > 0) {
           mode.value = "items";
@@ -235,6 +255,8 @@ watch(
         memo.value = "";
         executed.value = true;
         selectedTags.value = [];
+        dateValue.value = toDateInputValue(props.defaultDate ?? new Date());
+        timeRef.value = new Date();
       }
     }
   },
@@ -258,8 +280,13 @@ function submit() {
     return;
   }
 
+  if (!dateValue.value) {
+    error.value = "請選擇執行日期";
+    return;
+  }
+
   const executedTimestamp = executed.value
-    ? props.initialEdge?.executed_at || Date.now()
+    ? combineDateTime(dateValue.value, timeRef.value)
     : null;
 
   if (mode.value === "single") {
@@ -361,24 +388,19 @@ function submit() {
         </button>
       </div>
 
-      <!-- 起點與終點帳戶/分類 -->
+      <!-- 起點與終點帳戶/分類：[ 從 ] → [ 到 ] -->
       <div class="node-selectors">
-        <label>
-          從
-          <select v-model="fromId">
-            <option v-for="node in activeNodes" :key="node.id" :value="node.id">
-              {{ node.name }}
-            </option>
-          </select>
-        </label>
-        <label>
-          到
-          <select v-model="toId">
-            <option v-for="node in activeNodes" :key="node.id" :value="node.id">
-              {{ node.name }}
-            </option>
-          </select>
-        </label>
+        <select v-model="fromId" aria-label="從">
+          <option v-for="node in activeNodes" :key="node.id" :value="node.id">
+            {{ node.name }}
+          </option>
+        </select>
+        <ArrowRight class="flow-arrow" :size="18" aria-hidden="true" />
+        <select v-model="toId" aria-label="到">
+          <option v-for="node in activeNodes" :key="node.id" :value="node.id">
+            {{ node.name }}
+          </option>
+        </select>
       </div>
 
       <!-- 多品項明細清單區塊 -->
@@ -456,6 +478,11 @@ function submit() {
 
       <!-- 一體化 iOS 小算盤計算機元件 -->
       <CalculatorKeypad ref="keypadRef" @change="handleCalculatorChange" />
+
+      <label>
+        執行日期
+        <input v-model="dateValue" type="date" />
+      </label>
 
       <label>
         標題
@@ -603,9 +630,20 @@ function submit() {
 }
 
 .node-selectors {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.node-selectors select {
+  flex: 1;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+
+.flow-arrow {
+  flex-shrink: 0;
+  color: var(--text-secondary);
 }
 
 .quick-entry-form label {
