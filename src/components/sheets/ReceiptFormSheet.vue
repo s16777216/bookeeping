@@ -5,6 +5,7 @@ import { Plus, Trash2, Layers, Receipt, ArrowRight } from "lucide-vue-next";
 import type { FinanceEdge, FinanceNode, FinanceTag, ReceiptItem } from "@/types/finance";
 import BaseSheet from "@/components/sheets/BaseSheet.vue";
 import CalculatorKeypad from "@/components/common/CalculatorKeypad.vue";
+import NodeCombobox from "@/components/common/NodeCombobox.vue";
 
 interface DraftItem {
   id: string;
@@ -22,6 +23,8 @@ const props = defineProps<{
   initialEdge?: FinanceEdge | null;
   /** 新增模式時，執行日期欄位的預設值（未指定時為今天） */
   defaultDate?: Date | null;
+  /** 搜尋框快速新增節點（預設為外部對象） */
+  onCreateNode: (name: string) => Promise<FinanceNode>;
   onCreateTag: (name: string) => Promise<FinanceTag>;
   onRenameTag: (id: string, name: string) => Promise<void>;
   onArchiveTag: (id: string) => Promise<void>;
@@ -395,19 +398,22 @@ function submit() {
         </button>
       </div>
 
-      <!-- 起點與終點帳戶/分類：[ 從 ] → [ 到 ] -->
+      <!-- 起點與終點帳戶/分類：[ 從 ] → [ 到 ]（打字篩選，找不到可直接新增） -->
       <div class="node-selectors">
-        <select v-model="fromId" aria-label="從">
-          <option v-for="node in activeNodes" :key="node.id" :value="node.id">
-            {{ node.name }}
-          </option>
-        </select>
+        <NodeCombobox
+          v-model="fromId"
+          :nodes="activeNodes"
+          label="從"
+          :on-create-node="props.onCreateNode"
+        />
         <ArrowRight class="flow-arrow" :size="18" aria-hidden="true" />
-        <select v-model="toId" aria-label="到">
-          <option v-for="node in activeNodes" :key="node.id" :value="node.id">
-            {{ node.name }}
-          </option>
-        </select>
+        <NodeCombobox
+          v-model="toId"
+          :nodes="activeNodes"
+          label="到"
+          align="right"
+          :on-create-node="props.onCreateNode"
+        />
       </div>
 
       <!-- 多品項明細清單區塊 -->
@@ -640,12 +646,6 @@ function submit() {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-
-.node-selectors select {
-  flex: 1;
-  min-width: 0;
-  text-overflow: ellipsis;
 }
 
 .flow-arrow {
