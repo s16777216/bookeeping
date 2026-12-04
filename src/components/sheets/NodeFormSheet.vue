@@ -8,6 +8,8 @@ import IconPickerSheet from "@/components/sheets/IconPickerSheet.vue";
 const props = defineProps<{
   isOpen: boolean;
   node: FinanceNode | null;
+  /** 新增模式時「我的帳戶」的預設狀態（未指定時不勾） */
+  defaultOwner?: NodeOwner;
   onCreate: (payload: {
     name: string;
     owner: NodeOwner;
@@ -28,7 +30,8 @@ const emit = defineEmits<{
 const name = ref("");
 const icon = ref("landmark");
 const color = ref("#111827");
-const owner = ref<NodeOwner>("me");
+/** 是否為我的帳戶（勾選 = 我的帳戶，不勾 = 外部對象） */
+const isMine = ref(false);
 const isPickerOpen = ref(false);
 const error = ref("");
 const isSubmitting = ref(false);
@@ -50,12 +53,12 @@ watch(
         name.value = props.node.name;
         icon.value = props.node.icon || "landmark";
         color.value = props.node.color || "#111827";
-        owner.value = props.node.owner;
+        isMine.value = props.node.owner === "me";
       } else {
         name.value = "";
         icon.value = "landmark";
         color.value = "#111827";
-        owner.value = "me";
+        isMine.value = (props.defaultOwner ?? "external") === "me";
       }
       error.value = "";
       isPickerOpen.value = false;
@@ -78,7 +81,7 @@ async function handleSubmit() {
     if (isCreateMode.value) {
       await props.onCreate({
         name: trimmedName,
-        owner: owner.value,
+        owner: isMine.value ? "me" : "external",
         icon: icon.value,
         color: color.value,
       });
@@ -87,7 +90,7 @@ async function handleSubmit() {
         name: trimmedName,
         icon: icon.value,
         color: color.value,
-        owner: owner.value,
+        owner: isMine.value ? "me" : "external",
       });
     }
     close();
@@ -139,12 +142,11 @@ async function archive() {
       </div>
 
       <div class="field-group">
-        <label>資金主權類型</label>
-        <select v-model="owner">
-          <option value="me">我的帳戶（資產 / 錢包 / 銀行）</option>
-          <option value="external">外部對象（商店 / 客戶 / 費用類）</option>
-        </select>
-        <small class="hint">更改資金主權會影響圖論中的資產統計與收支歸屬</small>
+        <label class="checkbox-row">
+          <input v-model="isMine" type="checkbox" />
+          我的帳戶
+        </label>
+        <small class="hint">不勾選代表外部對象（商店、客戶），不計入我的總資產</small>
       </div>
     </div>
 
@@ -219,6 +221,25 @@ async function archive() {
   background: var(--bg-main, #fafafa);
   color: var(--text-primary, #111);
   outline: none;
+}
+
+.field-group label.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary, #111);
+  cursor: pointer;
+}
+
+.checkbox-row input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  accent-color: var(--text-primary, #111);
+  cursor: pointer;
+  flex-shrink: 0;
 }
 
 .field-group input:focus,
