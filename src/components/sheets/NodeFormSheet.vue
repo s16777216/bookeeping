@@ -3,6 +3,7 @@ import { computed, ref, watch } from "vue";
 import type { FinanceNode, NodeOwner } from "@/types/finance";
 import BaseSheet from "@/components/sheets/BaseSheet.vue";
 import NodeIcon from "@/components/common/NodeIcon.vue";
+import BaseInput from "@/components/common/BaseInput.vue";
 import IconPickerSheet from "@/components/sheets/IconPickerSheet.vue";
 
 const props = defineProps<{
@@ -130,7 +131,7 @@ async function archive() {
           >
             <NodeIcon :name="icon" :color="color" :size="22" />
           </button>
-          <input
+          <BaseInput
             v-model="name"
             class="name-input"
             placeholder="例如：台新銀行、全聯、薪資"
@@ -212,17 +213,6 @@ async function archive() {
   color: var(--text-secondary, #666);
 }
 
-.field-group input,
-.field-group select {
-  padding: 10px 12px;
-  border: 1px solid var(--border-light, #ddd);
-  border-radius: 10px;
-  font-size: 14px;
-  background: var(--bg-main, #fafafa);
-  color: var(--text-primary, #111);
-  outline: none;
-}
-
 .field-group label.checkbox-row {
   display: flex;
   align-items: center;
@@ -240,11 +230,6 @@ async function archive() {
   accent-color: var(--text-primary, #111);
   cursor: pointer;
   flex-shrink: 0;
-}
-
-.field-group input:focus,
-.field-group select:focus {
-  border-color: var(--text-primary, #111);
 }
 
 .name-icon-row {
@@ -280,7 +265,8 @@ async function archive() {
 .name-icon-row .name-input {
   flex: 1;
   height: 44px;
-  box-sizing: border-box;
+  padding: 10px 12px;
+  border-radius: 10px;
 }
 
 .hint {

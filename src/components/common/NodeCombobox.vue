@@ -2,6 +2,7 @@
 import { computed, ref, watch } from "vue";
 import { Plus } from "lucide-vue-next";
 import type { FinanceNode } from "@/types/finance";
+import BaseInput from "@/components/common/BaseInput.vue";
 
 /**
  * 節點搜尋框（combobox）：打字篩選節點，找不到就直接新增。
@@ -23,7 +24,7 @@ const emit = defineEmits<{
 }>();
 
 const query = ref("");
-const inputRef = ref<HTMLInputElement | null>(null);
+const inputRef = ref<InstanceType<typeof BaseInput> | null>(null);
 const open = ref(false);
 const highlighted = ref(0);
 const creating = ref(false);
@@ -147,7 +148,7 @@ function onKeydown(event: KeyboardEvent) {
 
 <template>
   <div class="node-combobox">
-    <input
+    <BaseInput
       ref="inputRef"
       v-model="query"
       type="text"

@@ -4,6 +4,7 @@ import { ulid } from "ulid";
 import { Plus, Trash2, Layers, Receipt, ArrowRight } from "lucide-vue-next";
 import type { FinanceEdge, FinanceNode, FinanceTag, ReceiptItem } from "@/types/finance";
 import BaseSheet from "@/components/sheets/BaseSheet.vue";
+import BaseInput from "@/components/common/BaseInput.vue";
 import CalculatorKeypad from "@/components/common/CalculatorKeypad.vue";
 import NodeCombobox from "@/components/common/NodeCombobox.vue";
 
@@ -436,16 +437,18 @@ function submit() {
             @click="selectItem(index)"
           >
             <span class="item-index-badge">{{ index + 1 }}</span>
-            <input
+            <BaseInput
               v-model="item.name"
+              variant="ghost"
               class="item-name-input"
               placeholder="品名 (例如：鮮奶)"
               @click.stop="selectItem(index)"
             />
             <div class="item-qty-container" title="數量">
               <span class="qty-prefix">x</span>
-              <input
+              <BaseInput
                 v-model.number="item.quantity"
+                variant="bare"
                 type="number"
                 min="1"
                 class="item-qty-input"
@@ -494,12 +497,12 @@ function submit() {
 
       <label>
         執行日期
-        <input v-model="dateValue" type="date" />
+        <BaseInput v-model="dateValue" type="date" />
       </label>
 
       <label>
         標題
-        <input v-model="memo" placeholder="例如：全聯週末採買、好市多" />
+        <BaseInput v-model="memo" placeholder="例如：全聯週末採買、好市多" />
       </label>
 
       <label class="toggle">
@@ -512,8 +515,10 @@ function submit() {
         <div class="tag-header">
           <span>標籤</span>
           <div class="tag-actions">
-            <input
+            <BaseInput
               v-model="tagInput"
+              size="sm"
+              class="tag-new-input"
               placeholder="新增標籤"
               @keyup.enter="addTag"
             />
@@ -550,8 +555,8 @@ function submit() {
 
         <div v-if="managingTags" class="tag-manager">
           <div v-for="tag in tags" :key="tag.id" class="row">
-            <input
-              :value="tag.name"
+            <BaseInput
+              :model-value="tag.name"
               @change="
                 props.onRenameTag(
                   tag.id,
@@ -660,16 +665,6 @@ function submit() {
   color: var(--text-secondary);
 }
 
-.quick-entry-form input,
-.quick-entry-form select {
-  padding: 9px;
-  border: 1px solid var(--border-light);
-  border-radius: 8px;
-  background: var(--bg-container);
-  color: var(--text-primary);
-  font-size: 14px;
-}
-
 /* 多品項明細編輯區 */
 .items-editor-box {
   background: var(--bg-surface);
@@ -739,14 +734,6 @@ function submit() {
 .item-name-input {
   min-width: 0;
   flex: 1;
-  padding: 5px 8px !important;
-  font-size: 13px !important;
-  border: 1px solid transparent !important;
-  background: transparent !important;
-}
-.item-name-input:focus {
-  background: var(--bg-container) !important;
-  border-color: var(--border-light) !important;
 }
 .item-qty-container {
   display: inline-flex;
@@ -763,11 +750,7 @@ function submit() {
 }
 .item-qty-input {
   width: 32px;
-  padding: 2px 0 !important;
-  font-size: 12px !important;
   text-align: center;
-  border: none !important;
-  background: transparent !important;
 }
 .item-amount-display {
   padding: 4px 8px;
@@ -857,9 +840,7 @@ function submit() {
   gap: 6px;
   align-items: center;
 }
-.tag-actions input {
-  padding: 4px 8px;
-  font-size: 12px;
+.tag-new-input {
   width: 110px;
 }
 .tag-add-btn {
@@ -913,7 +894,7 @@ function submit() {
   gap: 8px;
   align-items: center;
 }
-.tag-manager input {
+.tag-manager .base-input {
   flex: 1;
 }
 
