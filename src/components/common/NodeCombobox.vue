@@ -28,6 +28,8 @@ const open = ref(false);
 const highlighted = ref(0);
 const creating = ref(false);
 const createError = ref("");
+/** 是否已打字；未打字時欄位裡是已選節點名稱，不能拿來篩選 */
+const typed = ref(false);
 
 const selectedNode = computed(
   () => props.nodes.find((node) => node.id === props.modelValue) ?? null,
@@ -35,6 +37,7 @@ const selectedNode = computed(
 
 function syncQuery() {
   query.value = selectedNode.value?.name ?? "";
+  typed.value = false;
 }
 watch(
   () => [props.modelValue, props.nodes],
@@ -44,7 +47,7 @@ watch(
 
 const trimmedQuery = computed(() => query.value.trim());
 const filtered = computed(() => {
-  const q = trimmedQuery.value.toLowerCase();
+  const q = typed.value ? trimmedQuery.value.toLowerCase() : "";
   if (!q) return props.nodes;
   return props.nodes.filter((node) =>
     node.name.toLowerCase().includes(q),
@@ -67,6 +70,7 @@ const rowCount = computed(
 function selectNode(node: FinanceNode) {
   emit("update:modelValue", node.id);
   query.value = node.name;
+  typed.value = false;
   open.value = false;
   createError.value = "";
 }
@@ -80,6 +84,7 @@ async function createAndSelect() {
     const node = await props.onCreateNode(name);
     emit("update:modelValue", node.id);
     query.value = node.name;
+    typed.value = false;
     open.value = false;
   } catch {
     createError.value = "新增失敗，請再試一次";
@@ -90,9 +95,19 @@ async function createAndSelect() {
 
 function onFocus() {
   open.value = true;
-  highlighted.value = 0;
+  // 停在目前選中的節點，直接按 Enter 不會換掉
+  highlighted.value = Math.max(
+    filtered.value.findIndex((node) => node.id === props.modelValue),
+    0,
+  );
   // 全選現有名稱，打字即取代（不會接到舊名字後面）
   inputRef.value?.select();
+}
+
+function onInput() {
+  typed.value = true;
+  open.value = true;
+  highlighted.value = 0;
 }
 
 function onBlur() {
@@ -144,7 +159,7 @@ function onKeydown(event: KeyboardEvent) {
       autocomplete="off"
       @focus="onFocus"
       @blur="onBlur"
-      @input="open = true"
+      @input="onInput"
       @keydown="onKeydown"
     />
     <div v-if="open" class="combo-list" :class="align ?? 'left'" role="listbox">
