@@ -64,45 +64,50 @@ function goToday(): void {
 </script>
 
 <template>
-  <div v-if="props.open" class="cal-overlay" @click.self="emit('close')">
-    <div class="cal-sheet" role="dialog" aria-label="選擇日期">
-      <div class="cal-header">
-        <b>{{ monthLabel }}</b>
-        <div class="cal-nav">
-          <button aria-label="上個月" @click="prevMonth"><ChevronLeft :size="18" /></button>
-          <button aria-label="下個月" @click="nextMonth">
-            <ChevronRight :size="18" />
-          </button>
-          <button class="cal-close" aria-label="關閉" @click="emit('close')"><X :size="18" /></button>
+  <!-- 掛到 body：收據頁的淡入動畫留有 transform，會讓 fixed 遮罩只蓋住頁面區域 -->
+  <Teleport to="body">
+  <Transition name="cal">
+    <div v-if="props.open" class="cal-overlay" @click.self="emit('close')">
+      <div class="cal-sheet" role="dialog" aria-label="選擇日期">
+        <div class="cal-header">
+          <b>{{ monthLabel }}</b>
+          <div class="cal-nav">
+            <button aria-label="上個月" @click="prevMonth"><ChevronLeft :size="18" /></button>
+            <button aria-label="下個月" @click="nextMonth">
+              <ChevronRight :size="18" />
+            </button>
+            <button class="cal-close" aria-label="關閉" @click="emit('close')"><X :size="18" /></button>
+          </div>
         </div>
-      </div>
 
-      <div class="cal-grid cal-weekdays">
-        <span v-for="w in weekdays" :key="w">{{ w }}</span>
-      </div>
-      <div class="cal-grid">
-        <button
-          v-for="(cell, i) in cells"
-          :key="i"
-          class="cal-day"
-          :class="{
-            'is-blank': !cell.date,
-            'is-today': cell.date && isSameDay(cell.date, today),
-            'is-selected': cell.date && isSameDay(cell.date, props.selectedDate),
-            'has-txn': cell.date && props.transactionDays.has(toDayKey(cell.date)),
-          }"
-          :disabled="!cell.date"
-          @click="cell.date && pick(cell.date)"
-        >
-          <span v-if="cell.date">{{ cell.date.getDate() }}</span>
-          <i v-if="cell.date && props.transactionDays.has(toDayKey(cell.date))" class="dot" />
-        </button>
-      </div>
+        <div class="cal-grid cal-weekdays">
+          <span v-for="w in weekdays" :key="w">{{ w }}</span>
+        </div>
+        <div class="cal-grid">
+          <button
+            v-for="(cell, i) in cells"
+            :key="i"
+            class="cal-day"
+            :class="{
+              'is-blank': !cell.date,
+              'is-today': cell.date && isSameDay(cell.date, today),
+              'is-selected': cell.date && isSameDay(cell.date, props.selectedDate),
+              'has-txn': cell.date && props.transactionDays.has(toDayKey(cell.date)),
+            }"
+            :disabled="!cell.date"
+            @click="cell.date && pick(cell.date)"
+          >
+            <span v-if="cell.date">{{ cell.date.getDate() }}</span>
+            <i v-if="cell.date && props.transactionDays.has(toDayKey(cell.date))" class="dot" />
+          </button>
+        </div>
 
-      <button class="cal-today" @click="goToday">↩ 回到今天</button>
-      <p class="cal-legend"><i class="dot" /> = 有交易的日子</p>
+        <button class="cal-today" @click="goToday">↩ 回到今天</button>
+        <p class="cal-legend"><i class="dot" /> = 有交易的日子</p>
+      </div>
     </div>
-  </div>
+  </Transition>
+  </Teleport>
 </template>
 
 <style scoped>
@@ -121,6 +126,31 @@ function goToday(): void {
   background: var(--bg-surface);
   border-radius: 16px 16px 0 0;
   padding: 16px 20px calc(20px + env(safe-area-inset-bottom, 0px));
+}
+/* 開關動畫：背景淡入淡出，月曆從底部滑入滑出（與 BaseSheet 一致） */
+.cal-enter-active,
+.cal-leave-active {
+  transition: opacity 0.25s ease-out;
+}
+.cal-enter-active .cal-sheet,
+.cal-leave-active .cal-sheet {
+  transition: transform 0.25s ease-out;
+}
+.cal-enter-from,
+.cal-leave-to {
+  opacity: 0;
+}
+.cal-enter-from .cal-sheet,
+.cal-leave-to .cal-sheet {
+  transform: translateY(100%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .cal-enter-active,
+  .cal-leave-active,
+  .cal-enter-active .cal-sheet,
+  .cal-leave-active .cal-sheet {
+    transition: none;
+  }
 }
 .cal-header {
   display: flex;

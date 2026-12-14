@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from "vue";
 import { ulid } from "ulid";
-import { Plus, Trash2, Layers, Receipt } from "lucide-vue-next";
+import { Plus, Trash2, Layers, Receipt, ArrowRight } from "lucide-vue-next";
 import type { FinanceEdge, FinanceNode, FinanceTag, ReceiptItem } from "@/types/finance";
 import BaseSheet from "@/components/sheets/BaseSheet.vue";
+import BaseInput from "@/components/common/BaseInput.vue";
 import CalculatorKeypad from "@/components/common/CalculatorKeypad.vue";
+import NodeCombobox from "@/components/common/NodeCombobox.vue";
 
 interface DraftItem {
   id: string;
@@ -20,6 +22,10 @@ const props = defineProps<{
   tags: FinanceTag[];
   initialFromNode?: FinanceNode | null;
   initialEdge?: FinanceEdge | null;
+  /** 新增模式時，執行日期欄位的預設值（未指定時為今天） */
+  defaultDate?: Date | null;
+  /** 搜尋框快速新增節點（預設為外部對象） */
+  onCreateNode: (name: string) => Promise<FinanceNode>;
   onCreateTag: (name: string) => Promise<FinanceTag>;
   onRenameTag: (id: string, name: string) => Promise<void>;
   onArchiveTag: (id: string) => Promise<void>;
@@ -54,6 +60,9 @@ const fromId = ref("");
 const toId = ref("");
 const memo = ref("");
 const executed = ref(true);
+/** 執行日期（YYYY-MM-DD，供 date input 用）與當日時刻（儲存時沿用） */
+const dateValue = ref("");
+const timeRef = ref(new Date());
 const selectedTags = ref<string[]>([]);
 const tagInput = ref("");
 const managingTags = ref(false);
@@ -75,6 +84,18 @@ const activeNodes = computed(() => props.nodes);
 const totalItemsAmount = computed(() =>
   items.value.reduce((sum, item) => sum + (item.amount || 0), 0),
 );
+
+function toDateInputValue(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function combineDateTime(dateStr: string, time: Date): number {
+  const [y, m, d] = dateStr.split("-").map(Number);
+  return new Date(y, m - 1, d, time.getHours(), time.getMinutes(), time.getSeconds()).getTime();
+}
 
 function handleCalculatorChange(payload: {
   amount: number;
@@ -128,6 +149,9 @@ function switchMode(newMode: "single" | "items") {
 }
 
 function selectItem(index: number) {
+  if (index === focusedItemIndex.value) return;
+  // 切換品項前先結算目前這項，算式才不會在切換時遺失
+  keypadRef.value?.evaluate();
   focusedItemIndex.value = index;
   syncKeypadToFocusedItem();
 }
@@ -140,6 +164,8 @@ function syncKeypadToFocusedItem() {
 }
 
 function addItem() {
+  // 新增品項前先結算目前這項，算式才不會在切換時遺失
+  keypadRef.value?.evaluate();
   const newItem: DraftItem = {
     id: ulid(),
     name: "",
@@ -191,6 +217,9 @@ watch(
         memo.value = edge.memo || "";
         executed.value = Boolean(edge.executed_at);
         selectedTags.value = [...(edge.tag_ids || [])];
+        const base = new Date(edge.executed_at ?? edge.created_at);
+        dateValue.value = toDateInputValue(base);
+        timeRef.value = base;
 
         if (edge.items && edge.items.length > 0) {
           mode.value = "items";
@@ -235,6 +264,8 @@ watch(
         memo.value = "";
         executed.value = true;
         selectedTags.value = [];
+        dateValue.value = toDateInputValue(props.defaultDate ?? new Date());
+        timeRef.value = new Date();
       }
     }
   },
@@ -248,6 +279,14 @@ async function addTag() {
 }
 
 function submit() {
+  // 儲存時自動結算：不用先按 =，直接以目前算式結算
+  if (mode.value === "single") {
+    if (!isEvaluated.value) keypadRef.value?.evaluate();
+  } else {
+    const focused = items.value[focusedItemIndex.value];
+    if (focused && !focused.isEvaluated) keypadRef.value?.evaluate();
+  }
+
   if (isCalcError.value) {
     error.value = "計算出現錯誤，請先點擊 AC 重置";
     return;
@@ -258,17 +297,16 @@ function submit() {
     return;
   }
 
+  if (!dateValue.value) {
+    error.value = "請選擇執行日期";
+    return;
+  }
+
   const executedTimestamp = executed.value
-    ? props.initialEdge?.executed_at || Date.now()
+    ? combineDateTime(dateValue.value, timeRef.value)
     : null;
 
   if (mode.value === "single") {
-    // 單筆模式：必須按下 = 結算確認
-    if (!isEvaluated.value) {
-      error.value = "請先按下 = 完成結算確認金額";
-      return;
-    }
-
     const value = amount.value;
     if (!Number.isFinite(value) || value <= 0) {
       error.value = "請輸入正確的金額（需大於 0）";
@@ -300,7 +338,7 @@ function submit() {
         return;
       }
       if (!item.isEvaluated || item.amount <= 0) {
-        error.value = `第 ${i + 1} 項「${item.name}」尚未完成金額結算（需大於 0 且按下 =）`;
+        error.value = `第 ${i + 1} 項「${item.name}」金額需大於 0，請重新確認`;
         focusedItemIndex.value = i;
         syncKeypadToFocusedItem();
         return;
@@ -361,24 +399,22 @@ function submit() {
         </button>
       </div>
 
-      <!-- 起點與終點帳戶/分類 -->
+      <!-- 起點與終點帳戶/分類：[ 從 ] → [ 到 ]（打字篩選，找不到可直接新增） -->
       <div class="node-selectors">
-        <label>
-          從
-          <select v-model="fromId">
-            <option v-for="node in activeNodes" :key="node.id" :value="node.id">
-              {{ node.name }}
-            </option>
-          </select>
-        </label>
-        <label>
-          到
-          <select v-model="toId">
-            <option v-for="node in activeNodes" :key="node.id" :value="node.id">
-              {{ node.name }}
-            </option>
-          </select>
-        </label>
+        <NodeCombobox
+          v-model="fromId"
+          :nodes="activeNodes"
+          label="從"
+          :on-create-node="props.onCreateNode"
+        />
+        <ArrowRight class="flow-arrow" :size="18" aria-hidden="true" />
+        <NodeCombobox
+          v-model="toId"
+          :nodes="activeNodes"
+          label="到"
+          align="right"
+          :on-create-node="props.onCreateNode"
+        />
       </div>
 
       <!-- 多品項明細清單區塊 -->
@@ -401,16 +437,18 @@ function submit() {
             @click="selectItem(index)"
           >
             <span class="item-index-badge">{{ index + 1 }}</span>
-            <input
+            <BaseInput
               v-model="item.name"
+              variant="ghost"
               class="item-name-input"
               placeholder="品名 (例如：鮮奶)"
               @click.stop="selectItem(index)"
             />
             <div class="item-qty-container" title="數量">
               <span class="qty-prefix">x</span>
-              <input
+              <BaseInput
                 v-model.number="item.quantity"
+                variant="bare"
                 type="number"
                 min="1"
                 class="item-qty-input"
@@ -458,8 +496,13 @@ function submit() {
       <CalculatorKeypad ref="keypadRef" @change="handleCalculatorChange" />
 
       <label>
-        備註
-        <input v-model="memo" placeholder="例如：全聯週末採買、好市多" />
+        執行日期
+        <BaseInput v-model="dateValue" type="date" />
+      </label>
+
+      <label>
+        標題
+        <BaseInput v-model="memo" placeholder="例如：全聯週末採買、好市多" />
       </label>
 
       <label class="toggle">
@@ -472,8 +515,10 @@ function submit() {
         <div class="tag-header">
           <span>標籤</span>
           <div class="tag-actions">
-            <input
+            <BaseInput
               v-model="tagInput"
+              size="sm"
+              class="tag-new-input"
               placeholder="新增標籤"
               @keyup.enter="addTag"
             />
@@ -510,8 +555,8 @@ function submit() {
 
         <div v-if="managingTags" class="tag-manager">
           <div v-for="tag in tags" :key="tag.id" class="row">
-            <input
-              :value="tag.name"
+            <BaseInput
+              :model-value="tag.name"
               @change="
                 props.onRenameTag(
                   tag.id,
@@ -603,9 +648,14 @@ function submit() {
 }
 
 .node-selectors {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.flow-arrow {
+  flex-shrink: 0;
+  color: var(--text-secondary);
 }
 
 .quick-entry-form label {
@@ -613,16 +663,6 @@ function submit() {
   gap: 4px;
   font-size: 12px;
   color: var(--text-secondary);
-}
-
-.quick-entry-form input,
-.quick-entry-form select {
-  padding: 9px;
-  border: 1px solid var(--border-light);
-  border-radius: 8px;
-  background: var(--bg-container);
-  color: var(--text-primary);
-  font-size: 14px;
 }
 
 /* 多品項明細編輯區 */
@@ -694,14 +734,6 @@ function submit() {
 .item-name-input {
   min-width: 0;
   flex: 1;
-  padding: 5px 8px !important;
-  font-size: 13px !important;
-  border: 1px solid transparent !important;
-  background: transparent !important;
-}
-.item-name-input:focus {
-  background: var(--bg-container) !important;
-  border-color: var(--border-light) !important;
 }
 .item-qty-container {
   display: inline-flex;
@@ -718,11 +750,7 @@ function submit() {
 }
 .item-qty-input {
   width: 32px;
-  padding: 2px 0 !important;
-  font-size: 12px !important;
   text-align: center;
-  border: none !important;
-  background: transparent !important;
 }
 .item-amount-display {
   padding: 4px 8px;
@@ -812,9 +840,7 @@ function submit() {
   gap: 6px;
   align-items: center;
 }
-.tag-actions input {
-  padding: 4px 8px;
-  font-size: 12px;
+.tag-new-input {
   width: 110px;
 }
 .tag-add-btn {
@@ -868,7 +894,7 @@ function submit() {
   gap: 8px;
   align-items: center;
 }
-.tag-manager input {
+.tag-manager .base-input {
   flex: 1;
 }
 

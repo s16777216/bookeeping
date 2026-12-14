@@ -22,10 +22,20 @@ const props = defineProps<{
 
 const selectedNode = ref<FinanceNode | null>(null);
 const isSheetOpen = ref(false);
+/** 目前顯示的節點分類 */
+const activeTab = ref<NodeOwner>("me");
 
 const mine = computed(() => props.nodes.filter((node) => node.owner === "me"));
 const external = computed(() =>
   props.nodes.filter((node) => node.owner === "external"),
+);
+
+const tabs = computed(() => [
+  { key: "me" as NodeOwner, title: "我的帳戶", items: mine.value },
+  { key: "external" as NodeOwner, title: "外部對象", items: external.value },
+]);
+const activeGroup = computed(
+  () => tabs.value.find((tab) => tab.key === activeTab.value)!,
 );
 
 function openCreate() {
@@ -55,18 +65,26 @@ function openEdit(node: FinanceNode) {
       </button>
     </div>
 
-    <section
-      v-for="group in [
-        { title: '我的帳戶', items: mine },
-        { title: '外部對象', items: external },
-      ]"
-      :key="group.title"
-      class="group"
-    >
-      <h3>{{ group.title }}</h3>
-      <div v-if="group.items.length" class="grid">
+    <!-- 我的帳戶 / 外部對象切換 -->
+    <div class="tabs" role="tablist" aria-label="節點分類">
+      <button
+        v-for="tab in tabs"
+        :key="tab.key"
+        type="button"
+        class="tab-btn"
+        :class="{ active: activeTab === tab.key }"
+        role="tab"
+        :aria-selected="activeTab === tab.key"
+        @click="activeTab = tab.key"
+      >
+        {{ tab.title }}（{{ tab.items.length }}）
+      </button>
+    </div>
+
+    <section class="group">
+      <div v-if="activeGroup.items.length" class="grid">
         <article
-          v-for="node in group.items"
+          v-for="node in activeGroup.items"
           :key="node.id"
           class="node-card"
           @click="openEdit(node)"
@@ -83,13 +101,14 @@ function openEdit(node: FinanceNode) {
           </span>
         </article>
       </div>
-      <p v-else class="empty">尚無{{ group.title }}</p>
+      <p v-else class="empty">尚無{{ activeGroup.title }}</p>
     </section>
 
     <!-- 節點通用表單抽屜（支援新增與編輯） -->
     <NodeFormSheet
       :is-open="isSheetOpen"
       :node="selectedNode"
+      :default-owner="activeTab"
       :on-create="props.onCreateNode"
       :on-update="props.onUpdateNode"
       :on-archive="props.onArchiveNode"
@@ -139,6 +158,31 @@ small,
 }
 .group {
   margin-top: 20px;
+}
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin-top: 16px;
+  padding: 4px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: 10px;
+}
+.tab-btn {
+  flex: 1;
+  padding: 8px 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tab-btn.active {
+  background: var(--bg-container);
+  color: var(--text-primary);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
 }
 .group h3 {
   font-size: 13px;

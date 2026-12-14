@@ -38,6 +38,8 @@ const currentTab = ref<"ledger" | "graph" | "nodes" | "pending">("ledger");
 const isReceiptFormOpen = ref<boolean>(false);
 const initialFromNode = ref<FinanceNode | null>(null);
 const selectedEdge = ref<FinanceEdge | null>(null);
+/** 新增模式時表單執行日期的預設值（由收據頁所選那天帶入，未指定為今天） */
+const entryDefaultDate = ref<Date | null>(null);
 
 const pendingCount = computed(() => edges.value.filter((e) => !e.executed_at).length);
 
@@ -49,10 +51,18 @@ onMounted(async () => {
   await init();
 });
 
-function handleOpenEntry(node?: FinanceNode) {
+function handleOpenEntry(node?: FinanceNode, date?: Date) {
   selectedEdge.value = null;
   initialFromNode.value = node || null;
+  entryDefaultDate.value = date ?? null;
   isReceiptFormOpen.value = true;
+}
+
+const ledgerRef = ref<InstanceType<typeof LedgerView> | null>(null);
+
+/** 底部「＋」：在收據頁帶入所選那天，其他分頁為今天 */
+function handleNavOpenEntry() {
+  handleOpenEntry(undefined, ledgerRef.value?.selectedDate);
 }
 
 function handleEditEdge(edge: FinanceEdge) {
@@ -99,10 +109,11 @@ async function handleReceiptDelete(id: string) {
     <!-- 1. 收據帳本分頁 (Ledger Tab) -->
     <main v-if="currentTab === 'ledger'" class="tab-content">
       <LedgerView
+        ref="ledgerRef"
         :edges="edges"
         :node-map="nodeMap"
         :tag-map="tagMap"
-        @open-entry="handleOpenEntry"
+        @open-entry="(date) => handleOpenEntry(undefined, date)"
         @edit-edge="handleEditEdge"
       />
     </main>
@@ -146,6 +157,8 @@ async function handleReceiptDelete(id: string) {
       :tags="tags"
       :initial-from-node="initialFromNode"
       :initial-edge="selectedEdge"
+      :default-date="entryDefaultDate"
+      :on-create-node="(name) => createNode({ name, owner: 'external' })"
       :on-create-tag="createTag"
       :on-rename-tag="renameTag"
       :on-archive-tag="archiveTag"
@@ -159,7 +172,7 @@ async function handleReceiptDelete(id: string) {
       :current-tab="currentTab"
       :pending-count="pendingCount"
       @change-tab="(tab) => (currentTab = tab)"
-      @open-entry="() => handleOpenEntry()"
+      @open-entry="handleNavOpenEntry"
     />
   </div>
 </template>
