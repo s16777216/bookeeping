@@ -58,6 +58,13 @@ function handleOpenEntry(node?: FinanceNode, date?: Date) {
   isReceiptFormOpen.value = true;
 }
 
+const ledgerRef = ref<InstanceType<typeof LedgerView> | null>(null);
+
+/** 底部「＋」：在收據頁帶入所選那天，其他分頁為今天 */
+function handleNavOpenEntry() {
+  handleOpenEntry(undefined, ledgerRef.value?.selectedDate);
+}
+
 function handleEditEdge(edge: FinanceEdge) {
   selectedEdge.value = edge;
   initialFromNode.value = null;
@@ -102,6 +109,7 @@ async function handleReceiptDelete(id: string) {
     <!-- 1. 收據帳本分頁 (Ledger Tab) -->
     <main v-if="currentTab === 'ledger'" class="tab-content">
       <LedgerView
+        ref="ledgerRef"
         :edges="edges"
         :node-map="nodeMap"
         :tag-map="tagMap"
@@ -164,7 +172,7 @@ async function handleReceiptDelete(id: string) {
       :current-tab="currentTab"
       :pending-count="pendingCount"
       @change-tab="(tab) => (currentTab = tab)"
-      @open-entry="() => handleOpenEntry()"
+      @open-entry="handleNavOpenEntry"
     />
   </div>
 </template>

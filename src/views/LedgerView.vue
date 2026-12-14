@@ -25,6 +25,9 @@ const today = startOfDay(new Date());
 const selectedDate = ref<Date>(today);
 const isCalendarOpen = ref(false);
 
+// 給 App 的底部「＋」讀取目前所選日期
+defineExpose({ selectedDate });
+
 const executedEdges = computed(() =>
   props.edges.filter((edge) => edge.executed_at),
 );
