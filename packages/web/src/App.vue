@@ -9,6 +9,8 @@ import GraphView from "@/views/GraphView.vue";
 import NodesView from "@/views/NodesView.vue";
 import PendingView from "@/views/PendingView.vue";
 import ReceiptFormSheet from "@/components/sheets/ReceiptFormSheet.vue";
+import AccountSheet from "@/components/sheets/AccountSheet.vue";
+import { useAuth } from "@/composables/useAuth";
 import BottomNavBar from "@/components/common/BottomNavBar.vue";
 
 const {
@@ -34,6 +36,9 @@ const {
   archiveTag,
 } = useGraphEngine();
 
+const { init: initAuth } = useAuth();
+const isAccountOpen = ref<boolean>(false);
+
 const currentTab = ref<"ledger" | "graph" | "nodes" | "pending">("ledger");
 const isReceiptFormOpen = ref<boolean>(false);
 const initialFromNode = ref<FinanceNode | null>(null);
@@ -49,6 +54,8 @@ async function handleCompleteEdge(edge: FinanceEdge) {
 
 onMounted(async () => {
   await init();
+  // 登入為選用功能：不等待、失敗也不影響記帳
+  void initAuth();
 });
 
 function handleOpenEntry(node?: FinanceNode, date?: Date) {
@@ -104,7 +111,8 @@ async function handleReceiptDelete(id: string) {
 <template>
   <div class="app-container">
     <!-- 頂部狀態列 -->
-    <HeaderBar />
+    <HeaderBar @open-account="isAccountOpen = true" />
+    <AccountSheet :is-open="isAccountOpen" @close="isAccountOpen = false" />
 
     <!-- 1. 收據帳本分頁 (Ledger Tab) -->
     <main v-if="currentTab === 'ledger'" class="tab-content">

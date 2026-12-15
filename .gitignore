@@ -7,3 +7,5 @@ docs/
 node_modules/
 .env.runner
 runner-state/
+.env
+*.tsbuildinfo

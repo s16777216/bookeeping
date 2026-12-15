@@ -1,9 +1,29 @@
 version: 2
 updates:
   - package-ecosystem: docker
-    directory: /
+    directory: /packages/web
     schedule:
       interval: weekly
     labels:
       - dependencies
       - docker
+  - package-ecosystem: docker
+    directory: /packages/pocketbase
+    schedule:
+      interval: weekly
+    labels:
+      - dependencies
+      - docker
+  - package-ecosystem: docker
+    directory: /packages/server
+    schedule:
+      interval: weekly
+    labels:
+      - dependencies
+      - docker
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    labels:
+      - dependencies

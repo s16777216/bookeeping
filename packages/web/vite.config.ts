@@ -10,6 +10,12 @@ const __dirname = path.dirname(__filename);
 
 export default defineConfig({
     base: "/",
+    server: {
+      // 開發時把後端 API 轉到本機 PocketBase（docker compose 或 pocketbase serve）
+      proxy: {
+        "/api": "http://localhost:8090",
+      },
+    },
     resolve: {
       alias: {
         "@": path.resolve(__dirname, "./src"),
@@ -60,6 +66,8 @@ export default defineConfig({
         },
         workbox: {
           globPatterns: ["**/*.{js,css,html,ico,png,svg}"],
+          // OAuth redirect 與後端 API 不可被 SPA navigation fallback 攔截
+          navigateFallbackDenylist: [/^\/api\//, /^\/_\//],
         },
         pwaAssets: {
           preset: {
