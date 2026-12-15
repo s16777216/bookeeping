@@ -1,0 +1,14 @@
+{
+  "name": "bookkeeping",
+  "private": true,
+  "workspaces": [
+    "packages/web",
+    "packages/server"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w packages/web",
+    "build": "npm run build --workspaces --if-present",
+    "build:web": "npm run build -w packages/web",
+    "build:server": "npm run build -w packages/server"
+  }
+}

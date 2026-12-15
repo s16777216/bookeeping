@@ -22,7 +22,7 @@ updates:
       - dependencies
       - docker
   - package-ecosystem: npm
-    directory: /packages/server
+    directory: /
     schedule:
       interval: weekly
     labels:

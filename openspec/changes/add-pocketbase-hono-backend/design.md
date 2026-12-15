@@ -39,3 +39,7 @@ PocketBase 處理帳號、OAuth2 與未來的 CRUD／Realtime；Hono 保留給�
 - OAuth 彈窗在 iOS PWA 可能受限 → 實機驗證，備案整頁跳轉。
 - PocketBase `/api/oauth2-redirect` 成功後會導向 `/_/#/...`；該路徑不代理，會落到 SPA，SDK 以 Realtime 取得結果並關閉彈窗，需實測確認。
 - `$http.send` 為同步阻塞，日後長任務需 Hono 先回 202；串流功能不適用此轉接層。
+
+## Repository layout
+
+專案採 npm workspaces：根目錄單一 `package-lock.json`，`packages/web`（前端）與 `packages/server`（Hono）為 workspace，`packages/pocketbase` 只含 Dockerfile 與 `pb_hooks`，不是 npm package。Docker build context 為 repo 根目錄（`compose.yml` 以 `dockerfile: packages/*/Dockerfile` 指定），以便使用根目錄 lockfile 做 `npm ci --workspace=...`；PocketBase 的 context 仍為 `packages/pocketbase`。
