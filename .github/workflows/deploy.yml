@@ -32,6 +32,22 @@ jobs:
       - name: Build web and server
         run: npm run build
 
+      - name: Check PocketBase hooks syntax
+        run: |
+          set -euo pipefail
+          for f in packages/pocketbase/pb_hooks/*.js; do
+            node --check "$f"
+          done
+
+      # 部署由 Komodo 在伺服器上建置映像，這裡先建置一次，提早發現
+      # Dockerfile 路徑錯誤、lockfile 不一致、PocketBase SHA256 不符等問題
+      - name: Build Docker images
+        run: |
+          set -euo pipefail
+          docker build -f packages/web/Dockerfile -t bookkeeping-web:ci .
+          docker build -f packages/server/Dockerfile -t bookkeeping-server:ci .
+          docker build -t bookkeeping-pocketbase:ci packages/pocketbase
+
   deploy:
     needs: validate
     runs-on: self-hosted
