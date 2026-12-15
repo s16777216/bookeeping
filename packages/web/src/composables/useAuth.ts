@@ -28,6 +28,12 @@ pb.authStore.onChange(() => {
   user.value = readUser();
 });
 
+/** 使用者自行關閉登入視窗時，SDK 會以 realtime 逾時／中斷結束，不算錯誤 */
+function popupClosedByUser(err: unknown): boolean {
+  const e = err as { isAbort?: boolean; status?: number };
+  return e?.isAbort === true;
+}
+
 export function useAuth() {
   /** 啟動時呼叫：離線或失敗時保留本機登入狀態 */
   async function init() {
@@ -54,11 +60,29 @@ export function useAuth() {
   async function loginWithGoogle() {
     busy.value = true;
     error.value = "";
+    // iOS Safari / 獨立模式 PWA 只允許「使用者手勢同步呼叫」的 window.open。
+    // SDK 在開窗前會先 await listAuthMethods / 建立 realtime 連線，已不算手勢，
+    // 所以先同步開一個空白視窗，等 SDK 給出授權網址後再導向。
+    const popup = window.open("", "pb-oauth2", "width=520,height=640");
+    if (!popup) {
+      error.value = "無法開啟登入視窗，請允許此網站的彈出視窗後再試";
+      busy.value = false;
+      return;
+    }
     try {
-      await pb.collection("users").authWithOAuth2({ provider: "google" });
-    } catch {
-      error.value = "登入失敗，請稍後再試";
+      await pb.collection("users").authWithOAuth2({
+        provider: "google",
+        urlCallback: (url) => {
+          popup.location.href = url;
+        },
+      });
+    } catch (err) {
+      console.error("[auth] Google 登入失敗", err);
+      error.value = popupClosedByUser(err)
+        ? "已取消登入"
+        : "登入失敗，請稍後再試";
     } finally {
+      if (!popup.closed) popup.close();
       busy.value = false;
     }
   }
