@@ -1,12 +1,29 @@
 <script setup lang="ts">
+import { watch } from "vue";
 import { useAuth } from "@/composables/useAuth";
 import BaseSheet from "@/components/sheets/BaseSheet.vue";
 
-defineProps<{ isOpen: boolean }>();
+const props = defineProps<{ isOpen: boolean }>();
 defineEmits<{ (e: "close"): void }>();
 
-const { user, isLoggedIn, googleAvailable, busy, error, loginWithGoogle, logout } =
-  useAuth();
+const {
+  user,
+  isLoggedIn,
+  googleAvailable,
+  busy,
+  error,
+  loginWithGoogle,
+  logout,
+  refreshAuthMethods,
+} = useAuth();
+
+// 開啟時若尚未確認（啟動時離線或暫時失敗）就重試一次
+watch(
+  () => props.isOpen,
+  (open) => {
+    if (open && googleAvailable.value !== true) void refreshAuthMethods();
+  },
+);
 </script>
 
 <template>

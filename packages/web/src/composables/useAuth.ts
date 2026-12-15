@@ -34,17 +34,24 @@ function popupClosedByUser(err: unknown): boolean {
   return e?.isAbort === true;
 }
 
+/** 向後端確認是否啟用 Google 登入；失敗（離線等）時維持「未確認」 */
+async function refreshAuthMethods() {
+  try {
+    const methods = await pb.collection("users").listAuthMethods();
+    googleAvailable.value = methods.oauth2.providers.some(
+      (provider) => provider.name === "google",
+    );
+  } catch {
+    googleAvailable.value = null;
+  }
+}
+
 export function useAuth() {
   /** 啟動時呼叫：離線或失敗時保留本機登入狀態 */
   async function init() {
-    try {
-      const methods = await pb.collection("users").listAuthMethods();
-      googleAvailable.value = methods.oauth2.providers.some(
-        (provider) => provider.name === "google",
-      );
-    } catch {
-      googleAvailable.value = null;
-    }
+    await refreshAuthMethods();
+    // 離線啟動後恢復連線時自動重新確認，不必重新載入頁面
+    window.addEventListener("online", () => void refreshAuthMethods());
 
     if (pb.authStore.isValid) {
       try {
@@ -98,6 +105,7 @@ export function useAuth() {
     busy,
     error,
     init,
+    refreshAuthMethods,
     loginWithGoogle,
     logout,
   };

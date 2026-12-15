@@ -17,4 +17,3 @@ compose.runner.yml
 npm-debug.log*
 *.tsbuildinfo
 wireframes
-packages/pocketbase
