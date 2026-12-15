@@ -1,9 +1,9 @@
 ## 1. Hono 內網服務
-- [x] 1.1 建立 `server/`（package.json、tsconfig、`src/app.ts`、`src/main.ts`），提供 `/internal/health`、需登入的 `/internal/me` 與密鑰驗證 middleware
-- [x] 1.2 建立 `server/Dockerfile`（Node 24 Alpine 多階段，固定 digest）與 `.dockerignore`
+- [x] 1.1 建立 `packages/server/`（package.json、tsconfig、`src/app.ts`、`src/main.ts`），提供 `/internal/health`、需登入的 `/internal/me` 與密鑰驗證 middleware
+- [x] 1.2 建立 `packages/server/Dockerfile`（Node 24 Alpine 多階段，固定 digest）與 `.dockerignore`
 
 ## 2. PocketBase
-- [x] 2.1 建立 `pocketbase/Dockerfile`（固定版本 + SHA256 驗證 + 非 root + volume）與 entrypoint（superuser upsert）
+- [x] 2.1 建立 `packages/pocketbase/Dockerfile`（固定版本 + SHA256 驗證 + 非 root + volume）與 entrypoint（superuser upsert）
 - [x] 2.2 建立 `pb_hooks/oauth.pb.js`（env 注入 Google OAuth、停用密碼登入）
 - [x] 2.3 建立 `pb_hooks/proxy.pb.js`（`/api/custom/{path...}` 轉接 Hono）
 
@@ -14,7 +14,7 @@
 - [x] 3.4 CI 加入 `server` 的 build 驗證
 
 ## 4. 前端
-- [x] 4.1 安裝 `pocketbase`，建立 `src/lib/pocketbase.ts` 與 `useAuth` composable
+- [x] 4.1 安裝 `pocketbase`，建立 `packages/web/src/lib/pocketbase.ts` 與 `useAuth` composable
 - [x] 4.2 建立 `AccountSheet.vue`，Header 右上角加入口，`App.vue` 掛載
 - [x] 4.3 `vite.config.ts` 加入 dev proxy 與 `navigateFallbackDenylist`
 

@@ -1,7 +1,7 @@
 services:
   bookkeeping:
     build:
-      context: .
+      context: ./packages/web
       dockerfile: Dockerfile
     container_name: bookkeeping
     restart: unless-stopped
@@ -20,7 +20,7 @@ services:
 
   pocketbase:
     build:
-      context: ./pocketbase
+      context: ./packages/pocketbase
     container_name: bookkeeping-pocketbase
     restart: unless-stopped
     environment:
@@ -36,7 +36,7 @@ services:
 
   hono:
     build:
-      context: ./server
+      context: ./packages/server
     container_name: bookkeeping-hono
     restart: unless-stopped
     environment:

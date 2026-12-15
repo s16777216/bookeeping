@@ -25,15 +25,20 @@ jobs:
         with:
           node-version: 24
           cache: npm
+          cache-dependency-path: |
+            packages/web/package-lock.json
+            packages/server/package-lock.json
 
       - name: Install dependencies
+        working-directory: packages/web
         run: npm ci
 
       - name: Build production bundle
+        working-directory: packages/web
         run: npm run build
 
       - name: Install and build server
-        working-directory: server
+        working-directory: packages/server
         run: |
           npm ci
           npm run build

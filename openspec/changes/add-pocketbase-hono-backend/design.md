@@ -15,7 +15,7 @@
 PocketBase 處理帳號、OAuth2 與未來的 CRUD／Realtime；Hono 保留給需要 Node／npm 的自訂邏輯。本階段 Hono 無商業邏輯，僅驗證鏈路。權限採「PocketBase 解析身分、Hono 控管權限」：轉接層不擋未登入請求，只傳 `X-User-Id`（未登入為空字串），由 Hono 依路由決定是否需登入。
 
 ### Google OAuth 設定由環境變數注入
-`pocketbase/pb_hooks/oauth.pb.js` 在 `onServe` 時讀取 `GOOGLE_CLIENT_ID`／`GOOGLE_CLIENT_SECRET`，覆寫 `users` collection 的 `oauth2` 設定並停用密碼登入；若變數缺少則關閉 OAuth2。設定不依賴管理後台，容器重建後仍一致。
+`packages/pocketbase/pb_hooks/oauth.pb.js` 在 `onBootstrap`（`e.next()` 之後）讀取 `GOOGLE_CLIENT_ID`／`GOOGLE_CLIENT_SECRET`，覆寫 `users` collection 的 `oauth2` 設定並停用密碼登入；若變數缺少則關閉 OAuth2。設定不依賴管理後台，容器重建後仍一致。
 
 ### Nginx 白名單，不對外開管理後台
 只代理 `/api/oauth2-redirect`、`/api/realtime`、`/api/health`、`/api/files/`、`/api/custom/`、`/api/collections/users/`。`/_/`、`_superusers` 與 settings／backups／logs 等 API 不代理（落到 SPA fallback）。Realtime 為 SSE，需關閉 buffering 並拉長 read timeout（OAuth2 完成通知走 Realtime）。

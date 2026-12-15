@@ -7,6 +7,4 @@ docs/
 node_modules/
 .env.runner
 runner-state/
-server/node_modules/
-server/dist/
 .env
