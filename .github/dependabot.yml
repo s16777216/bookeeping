@@ -7,3 +7,23 @@ updates:
     labels:
       - dependencies
       - docker
+  - package-ecosystem: docker
+    directory: /pocketbase
+    schedule:
+      interval: weekly
+    labels:
+      - dependencies
+      - docker
+  - package-ecosystem: docker
+    directory: /server
+    schedule:
+      interval: weekly
+    labels:
+      - dependencies
+      - docker
+  - package-ecosystem: npm
+    directory: /server
+    schedule:
+      interval: weekly
+    labels:
+      - dependencies

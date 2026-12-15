@@ -32,6 +32,12 @@ jobs:
       - name: Build production bundle
         run: npm run build
 
+      - name: Install and build server
+        working-directory: server
+        run: |
+          npm ci
+          npm run build
+
   deploy:
     needs: validate
     runs-on: self-hosted

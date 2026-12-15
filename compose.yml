@@ -5,6 +5,9 @@ services:
       dockerfile: Dockerfile
     container_name: bookkeeping
     restart: unless-stopped
+    depends_on:
+      pocketbase:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1/"]
       interval: 10s
@@ -12,7 +15,38 @@ services:
       retries: 3
       start_period: 30s
     networks:
+      - default
       - cloudflared-tunnel-network
+
+  pocketbase:
+    build:
+      context: ./pocketbase
+    container_name: bookkeeping-pocketbase
+    restart: unless-stopped
+    environment:
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      INTERNAL_SECRET: ${INTERNAL_SECRET:?INTERNAL_SECRET is required}
+      PB_SUPERUSER_EMAIL: ${PB_SUPERUSER_EMAIL:-}
+      PB_SUPERUSER_PASSWORD: ${PB_SUPERUSER_PASSWORD:-}
+    volumes:
+      - pocketbase-data:/pb_data
+    networks:
+      - default
+
+  hono:
+    build:
+      context: ./server
+    container_name: bookkeeping-hono
+    restart: unless-stopped
+    environment:
+      INTERNAL_SECRET: ${INTERNAL_SECRET:?INTERNAL_SECRET is required}
+    # 不發布 port，也不加入 tunnel network：只有同一個 compose 網路內的 PocketBase 可達
+    networks:
+      - default
+
+volumes:
+  pocketbase-data:
 
 networks:
   cloudflared-tunnel-network:
