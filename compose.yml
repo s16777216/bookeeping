@@ -5,9 +5,7 @@ services:
       dockerfile: packages/web/Dockerfile
     container_name: bookkeeping
     restart: unless-stopped
-    depends_on:
-      pocketbase:
-        condition: service_healthy
+    # 不 depends_on pocketbase：登入為選用功能，後端異常不可阻擋靜態站啟動（nginx 會動態解析 upstream）
     healthcheck:
       test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1/"]
       interval: 10s
