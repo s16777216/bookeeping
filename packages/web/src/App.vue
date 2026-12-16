@@ -37,7 +37,7 @@ const {
   archiveTag,
 } = useGraphEngine();
 
-const { init: initAuth } = useAuth();
+const { init: initAuth, redirectResult } = useAuth();
 const isAccountOpen = ref<boolean>(false);
 
 const currentTab = ref<"ledger" | "graph" | "nodes" | "pending">("ledger");
@@ -54,6 +54,8 @@ async function handleCompleteEdge(edge: FinanceEdge) {
 }
 
 onMounted(async () => {
+  // 從 Google 整頁跳轉回來：開啟帳號抽屜顯示登入結果
+  if (redirectResult.value) isAccountOpen.value = true;
   await init();
   // 登入為選用功能：不等待、失敗也不影響記帳
   void initAuth();
