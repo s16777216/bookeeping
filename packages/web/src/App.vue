@@ -4,6 +4,7 @@ import { useGraphEngine } from "@/composables/useGraphEngine";
 import type { FinanceEdge, FinanceNode, ReceiptItem } from "@/types/finance";
 
 import HeaderBar from "@/components/common/HeaderBar.vue";
+import UpdateBanner from "@/components/common/UpdateBanner.vue";
 import LedgerView from "@/views/LedgerView.vue";
 import GraphView from "@/views/GraphView.vue";
 import NodesView from "@/views/NodesView.vue";
@@ -36,7 +37,7 @@ const {
   archiveTag,
 } = useGraphEngine();
 
-const { init: initAuth } = useAuth();
+const { init: initAuth, redirectResult } = useAuth();
 const isAccountOpen = ref<boolean>(false);
 
 const currentTab = ref<"ledger" | "graph" | "nodes" | "pending">("ledger");
@@ -53,6 +54,8 @@ async function handleCompleteEdge(edge: FinanceEdge) {
 }
 
 onMounted(async () => {
+  // 從 Google 整頁跳轉回來：開啟帳號抽屜顯示登入結果
+  if (redirectResult.value) isAccountOpen.value = true;
   await init();
   // 登入為選用功能：不等待、失敗也不影響記帳
   void initAuth();
@@ -112,6 +115,7 @@ async function handleReceiptDelete(id: string) {
   <div class="app-container">
     <!-- 頂部狀態列 -->
     <HeaderBar @open-account="isAccountOpen = true" />
+    <UpdateBanner />
     <AccountSheet :is-open="isAccountOpen" @close="isAccountOpen = false" />
 
     <!-- 1. 收據帳本分頁 (Ledger Tab) -->

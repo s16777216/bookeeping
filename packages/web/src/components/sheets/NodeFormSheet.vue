@@ -95,8 +95,10 @@ async function handleSubmit() {
       });
     }
     close();
-  } catch (err: any) {
-    error.value = err?.message || (isCreateMode.value ? "新增失敗" : "更新失敗");
+  } catch (err: unknown) {
+    error.value =
+      (err instanceof Error && err.message) ||
+      (isCreateMode.value ? "新增失敗" : "更新失敗");
   } finally {
     isSubmitting.value = false;
   }
@@ -108,8 +110,8 @@ async function archive() {
     try {
       await props.onArchive(props.node.id);
       close();
-    } catch (err: any) {
-      error.value = err?.message || "刪除失敗";
+    } catch (err: unknown) {
+      error.value = (err instanceof Error && err.message) || "刪除失敗";
     }
   }
 }

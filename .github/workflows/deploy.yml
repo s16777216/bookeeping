@@ -3,13 +3,17 @@ name: Validate and deploy with Komodo
 on:
   push:
     branches: [main]
+  # 合併前先跑 validate（不部署），可設為 main 分支保護的必要檢查
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions: {}
 
+# 部署序列化且不中斷；PR 檢查各自獨立，新的 push 會取消舊的檢查，也不會卡住部署
 concurrency:
-  group: production
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.ref) || 'production' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   validate:
@@ -29,8 +33,14 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Lint
+        run: npm run lint
+
       - name: Build web and server
         run: npm run build
+
+      - name: Run tests
+        run: npm test
 
       - name: Check PocketBase hooks syntax
         run: |
@@ -50,6 +60,8 @@ jobs:
 
   deploy:
     needs: validate
+    # PR 只做驗證，不部署
+    if: github.event_name != 'pull_request'
     runs-on: self-hosted
     permissions: {}
     steps:
