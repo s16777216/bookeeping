@@ -1,29 +1,57 @@
 version: 2
+
+# 流程為 feature → develop → main，所以 dependabot 也開到 develop，
+# 由 develop 合併進 main 時一併發布。
+# 大版本升級（例如 Vite 6→8、Node 24→26）可能需要調整程式或工具鏈，
+# 且 Node 只跟 LTS，不由 dependabot 自動提 PR，需要時手動升級。
 updates:
   - package-ecosystem: docker
     directory: /packages/web
+    target-branch: develop
     schedule:
       interval: weekly
     labels:
       - dependencies
       - docker
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
   - package-ecosystem: docker
     directory: /packages/pocketbase
+    target-branch: develop
     schedule:
       interval: weekly
     labels:
       - dependencies
       - docker
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
   - package-ecosystem: docker
     directory: /packages/server
+    target-branch: develop
     schedule:
       interval: weekly
     labels:
       - dependencies
       - docker
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
   - package-ecosystem: npm
     directory: /
+    target-branch: develop
     schedule:
       interval: weekly
     labels:
       - dependencies
+    # minor / patch 合併成一個 PR，減少雜訊；CI 會跑 lint / build / test
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
