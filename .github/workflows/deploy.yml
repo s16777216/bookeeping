@@ -32,6 +32,9 @@ jobs:
       - name: Build web and server
         run: npm run build
 
+      - name: Run tests
+        run: npm test
+
       - name: Check PocketBase hooks syntax
         run: |
           set -euo pipefail
