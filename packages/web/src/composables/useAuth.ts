@@ -3,6 +3,8 @@ import { pb } from "@/lib/pocketbase";
 import {
   buildAuthUrl,
   buildRedirectUrl,
+  describeExchangeError,
+  describeFailure,
   evaluateCallback,
   isIOS,
   savePending,
@@ -68,7 +70,7 @@ export async function completeRedirectLogin(): Promise<void> {
   const pending = takePending(window.localStorage);
   const result = evaluateCallback(window.location.search, pending);
   if (!result.ok) {
-    error.value = result.reason === "cancelled" ? "已取消登入" : "登入失敗，請稍後再試";
+    error.value = describeFailure(result.reason);
     redirectResult.value = "error";
     return;
   }
@@ -84,7 +86,7 @@ export async function completeRedirectLogin(): Promise<void> {
     redirectResult.value = "success";
   } catch (err) {
     console.error("[auth] Google 登入失敗", err);
-    error.value = "登入失敗，請稍後再試";
+    error.value = describeExchangeError(err);
     redirectResult.value = "error";
   }
 }
