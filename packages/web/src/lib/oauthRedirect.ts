@@ -26,7 +26,37 @@ interface StorageLike {
 
 export type CallbackResult =
   | { ok: true; code: string; pending: PendingOAuth }
-  | { ok: false; reason: "cancelled" | "invalid" };
+  | { ok: false; reason: FailureReason };
+
+/**
+ * cancelled：使用者在 Google 取消
+ * no-pending：讀不到離開前存的暫存（逾時，或回跳落在不同的瀏覽環境，例如 iOS 的內建瀏覽視窗）
+ * missing-code：回跳網址缺少 code 或 state
+ * state-mismatch：state 與暫存不符
+ */
+export type FailureReason = "cancelled" | "no-pending" | "missing-code" | "state-mismatch";
+
+/** 顯示在帳號抽屜的訊息：附上原因代碼，方便在沒有 console 的手機上回報 */
+export function describeFailure(reason: FailureReason): string {
+  switch (reason) {
+    case "cancelled":
+      return "已取消登入";
+    case "no-pending":
+      return "登入失敗（no-pending：找不到登入暫存資料，請回報此訊息）";
+    case "missing-code":
+      return "登入失敗（missing-code：回跳網址缺少授權碼）";
+    case "state-mismatch":
+      return "登入失敗（state-mismatch：授權狀態不符）";
+  }
+}
+
+/** 向 PocketBase 換取登入失敗時的訊息，附上狀態碼與伺服器回應 */
+export function describeExchangeError(err: unknown): string {
+  const e = err as { status?: number; response?: { message?: string }; message?: string };
+  const status = e?.status ?? 0;
+  const detail = e?.response?.message || e?.message || "未知錯誤";
+  return `登入失敗（exchange ${status}：${detail}）`;
+}
 
 /** iPhone / iPad / iPod，含「桌面版網站」模式下的 iPadOS（UA 偽裝成 Mac） */
 export function isIOS(nav: { userAgent: string; platform?: string; maxTouchPoints?: number }): boolean {
@@ -81,8 +111,8 @@ export function evaluateCallback(search: string, pending: PendingOAuth | null): 
   if (params.get("error")) return { ok: false, reason: "cancelled" };
   const code = params.get("code");
   const state = params.get("state");
-  if (!pending || !code || !state || state !== pending.state) {
-    return { ok: false, reason: "invalid" };
-  }
+  if (!pending) return { ok: false, reason: "no-pending" };
+  if (!code || !state) return { ok: false, reason: "missing-code" };
+  if (state !== pending.state) return { ok: false, reason: "state-mismatch" };
   return { ok: true, code, pending };
 }

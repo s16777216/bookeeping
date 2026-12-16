@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   buildAuthUrl,
   buildRedirectUrl,
+  describeExchangeError,
+  describeFailure,
   evaluateCallback,
   isIOS,
   isOAuthCallback,
@@ -84,14 +86,32 @@ describe("evaluateCallback", () => {
     expect(evaluateCallback("?code=abc&state=s1", pending)).toEqual({ ok: true, code: "abc", pending });
   });
   it("state 不符（可能是 CSRF）一律拒絕", () => {
-    expect(evaluateCallback("?code=abc&state=other", pending)).toEqual({ ok: false, reason: "invalid" });
+    expect(evaluateCallback("?code=abc&state=other", pending)).toEqual({ ok: false, reason: "state-mismatch" });
   });
-  it("缺少暫存、code 或 state 都拒絕", () => {
-    expect(evaluateCallback("?code=abc&state=s1", null)).toEqual({ ok: false, reason: "invalid" });
-    expect(evaluateCallback("?state=s1", pending)).toEqual({ ok: false, reason: "invalid" });
-    expect(evaluateCallback("?code=abc", pending)).toEqual({ ok: false, reason: "invalid" });
+  it("讀不到暫存時回報 no-pending", () => {
+    expect(evaluateCallback("?code=abc&state=s1", null)).toEqual({ ok: false, reason: "no-pending" });
+  });
+  it("缺少 code 或 state 時回報 missing-code", () => {
+    expect(evaluateCallback("?state=s1", pending)).toEqual({ ok: false, reason: "missing-code" });
+    expect(evaluateCallback("?code=abc", pending)).toEqual({ ok: false, reason: "missing-code" });
   });
   it("使用者在 Google 取消授權", () => {
     expect(evaluateCallback("?error=access_denied&state=s1", pending)).toEqual({ ok: false, reason: "cancelled" });
+  });
+});
+
+describe("錯誤訊息", () => {
+  it("每種失敗原因都有可辨識的代碼", () => {
+    expect(describeFailure("cancelled")).toBe("已取消登入");
+    expect(describeFailure("no-pending")).toContain("no-pending");
+    expect(describeFailure("missing-code")).toContain("missing-code");
+    expect(describeFailure("state-mismatch")).toContain("state-mismatch");
+  });
+  it("換取登入失敗時附上狀態碼與伺服器訊息", () => {
+    expect(describeExchangeError({ status: 400, response: { message: "Failed to authenticate." } })).toBe(
+      "登入失敗（exchange 400：Failed to authenticate.）",
+    );
+    expect(describeExchangeError(new Error("boom"))).toBe("登入失敗（exchange 0：boom）");
+    expect(describeExchangeError(undefined)).toBe("登入失敗（exchange 0：未知錯誤）");
   });
 });
