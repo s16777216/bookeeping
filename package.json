@@ -9,6 +9,7 @@
     "dev": "npm run dev -w packages/web",
     "lint": "eslint .",
     "build": "npm run build --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
     "build:web": "npm run build -w packages/web",
     "build:server": "npm run build -w packages/server"
   },
