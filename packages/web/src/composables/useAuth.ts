@@ -1,5 +1,13 @@
 import { computed, ref } from "vue";
 import { pb } from "@/lib/pocketbase";
+import {
+  buildAuthUrl,
+  buildRedirectUrl,
+  evaluateCallback,
+  isIOS,
+  savePending,
+  takePending,
+} from "@/lib/oauthRedirect";
 
 export interface AuthUser {
   id: string;
@@ -23,6 +31,8 @@ const user = ref<AuthUser | null>(readUser());
 const googleAvailable = ref<boolean | null>(null);
 const busy = ref(false);
 const error = ref("");
+/** 整頁跳轉登入回來後的結果；App 依此開啟帳號抽屜顯示成功或失敗 */
+const redirectResult = ref<"success" | "error" | null>(null);
 
 pb.authStore.onChange(() => {
   user.value = readUser();
@@ -32,6 +42,51 @@ pb.authStore.onChange(() => {
 function popupClosedByUser(err: unknown): boolean {
   const e = err as { isAbort?: boolean; status?: number };
   return e?.isAbort === true;
+}
+
+/**
+ * iOS 整頁跳轉流程的第一步：取得授權網址後直接離開本頁。
+ * 不依賴彈窗與 Realtime，回到 /auth/callback 後由 completeRedirectLogin 完成。
+ */
+async function startRedirectLogin() {
+  const methods = await pb.collection("users").listAuthMethods();
+  const provider = methods.oauth2.providers.find((p) => p.name === "google");
+  if (!provider) throw new Error("Google 登入未啟用");
+  const redirectUrl = buildRedirectUrl(window.location.origin);
+  savePending(window.localStorage, {
+    provider: provider.name,
+    state: provider.state,
+    codeVerifier: provider.codeVerifier,
+    redirectUrl,
+    createdAt: Date.now(),
+  });
+  window.location.assign(buildAuthUrl(provider.authURL, redirectUrl));
+}
+
+/** 在 /auth/callback 載入時呼叫：驗證 state 並以 code 換取登入，結果寫入 redirectResult */
+export async function completeRedirectLogin(): Promise<void> {
+  const pending = takePending(window.localStorage);
+  const result = evaluateCallback(window.location.search, pending);
+  if (!result.ok) {
+    error.value = result.reason === "cancelled" ? "已取消登入" : "登入失敗，請稍後再試";
+    redirectResult.value = "error";
+    return;
+  }
+  try {
+    await pb
+      .collection("users")
+      .authWithOAuth2Code(
+        result.pending.provider,
+        result.code,
+        result.pending.codeVerifier,
+        result.pending.redirectUrl,
+      );
+    redirectResult.value = "success";
+  } catch (err) {
+    console.error("[auth] Google 登入失敗", err);
+    error.value = "登入失敗，請稍後再試";
+    redirectResult.value = "error";
+  }
 }
 
 /** 向後端確認是否啟用 Google 登入；失敗（離線等）時維持「未確認」 */
@@ -67,6 +122,20 @@ export function useAuth() {
   async function loginWithGoogle() {
     busy.value = true;
     error.value = "";
+
+    // iOS：改用整頁跳轉（彈窗 + Realtime 在切回 App 時連線會被中斷）
+    if (isIOS(navigator)) {
+      try {
+        await startRedirectLogin();
+        // 頁面即將離開，維持忙碌狀態避免重複點擊
+      } catch (err) {
+        console.error("[auth] Google 登入失敗", err);
+        error.value = "登入失敗，請稍後再試";
+        busy.value = false;
+      }
+      return;
+    }
+
     // iOS Safari / 獨立模式 PWA 只允許「使用者手勢同步呼叫」的 window.open。
     // SDK 在開窗前會先 await listAuthMethods / 建立 realtime 連線，已不算手勢，
     // 所以先同步開一個空白視窗，等 SDK 給出授權網址後再導向。
@@ -104,6 +173,7 @@ export function useAuth() {
     googleAvailable,
     busy,
     error,
+    redirectResult,
     init,
     refreshAuthMethods,
     loginWithGoogle,
