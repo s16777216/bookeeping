@@ -7,8 +7,15 @@
   ],
   "scripts": {
     "dev": "npm run dev -w packages/web",
+    "lint": "eslint .",
     "build": "npm run build --workspaces --if-present",
     "build:web": "npm run build -w packages/web",
     "build:server": "npm run build -w packages/server"
+  },
+  "devDependencies": {
+    "eslint": "^10.17.0",
+    "eslint-plugin-vue": "^10.13.0",
+    "globals": "^17.15.0",
+    "typescript-eslint": "^8.76.0"
   }
 }
