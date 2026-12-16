@@ -24,6 +24,6 @@
     "typescript": "~5.6.3",
     "vite": "^6.0.3",
     "vite-plugin-pwa": "^0.21.1",
-    "vue-tsc": "^2.1.10"
+    "vue-tsc": "^3.4.1"
   }
 }
