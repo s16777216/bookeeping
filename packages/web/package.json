@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc -b && vite build",
+    "test": "vitest run",
     "preview": "vite preview",
     "generate-pwa-assets": "pwa-assets-generator && node -e \"const fs=require('fs'); fs.readdirSync('public').filter(f=>f.startsWith('apple-splash-landscape')||(f.startsWith('apple-splash-portrait')&&!f.includes('-light-'))).forEach(f=>fs.unlinkSync('public/'+f))\""
   },
@@ -21,9 +22,11 @@
     "@types/node": "^22.10.2",
     "@vite-pwa/assets-generator": "^0.2.6",
     "@vitejs/plugin-vue": "^5.2.1",
+    "fake-indexeddb": "^6.2.9",
     "typescript": "~5.6.3",
     "vite": "^6.0.3",
     "vite-plugin-pwa": "^0.21.1",
+    "vitest": "^5.1.2",
     "vue-tsc": "^2.1.10"
   }
 }
