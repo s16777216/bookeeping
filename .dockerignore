@@ -5,8 +5,8 @@
 .agents
 .opencode
 openspec
-node_modules
-dist
+**/node_modules
+**/dist
 docs
 runner
 .env
@@ -16,3 +16,4 @@ runner
 compose.runner.yml
 npm-debug.log*
 *.tsbuildinfo
+wireframes
