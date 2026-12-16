@@ -4,6 +4,7 @@ import { useGraphEngine } from "@/composables/useGraphEngine";
 import type { FinanceEdge, FinanceNode, ReceiptItem } from "@/types/finance";
 
 import HeaderBar from "@/components/common/HeaderBar.vue";
+import UpdateBanner from "@/components/common/UpdateBanner.vue";
 import LedgerView from "@/views/LedgerView.vue";
 import GraphView from "@/views/GraphView.vue";
 import NodesView from "@/views/NodesView.vue";
@@ -112,6 +113,7 @@ async function handleReceiptDelete(id: string) {
   <div class="app-container">
     <!-- 頂部狀態列 -->
     <HeaderBar @open-account="isAccountOpen = true" />
+    <UpdateBanner />
     <AccountSheet :is-open="isAccountOpen" @close="isAccountOpen = false" />
 
     <!-- 1. 收據帳本分頁 (Ledger Tab) -->

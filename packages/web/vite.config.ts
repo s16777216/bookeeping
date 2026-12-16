@@ -24,7 +24,8 @@ export default defineConfig({
     plugins: [
       vue(),
       VitePWA({
-        registerType: "autoUpdate",
+        // prompt：新版不自動套用，由 UpdateBanner 讓使用者決定何時重新載入
+        registerType: "prompt",
         includeAssets: [
           "favicon.ico",
           "icon.png",
