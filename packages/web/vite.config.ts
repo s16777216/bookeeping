@@ -13,7 +13,7 @@ export default defineConfig({
     server: {
       // 開發時把後端 API 轉到本機 PocketBase（docker compose 或 pocketbase serve）
       proxy: {
-        "/api": "http://localhost:8090",
+        "/api": process.env.API_PROXY_TARGET ?? "http://localhost:8090",
       },
     },
     resolve: {
