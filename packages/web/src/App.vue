@@ -192,6 +192,12 @@ async function handleReceiptDelete(id: string) {
 <style scoped>
 .tab-content {
   flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* 底部導覽是 fixed，留白讓最後一筆不被蓋住 */
+  padding-bottom: calc(60px + max(16px, env(safe-area-inset-bottom, 16px)) + 16px);
   display: flex;
   flex-direction: column;
 }
