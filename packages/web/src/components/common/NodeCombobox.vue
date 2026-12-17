@@ -8,8 +8,8 @@ import NodeIcon from "@/components/common/NodeIcon.vue";
 /**
  * 節點搜尋框（combobox）：打字篩選節點，找不到就直接新增。
  * 觸控裝置點第一下只展開清單，再點一下才叫出鍵盤。
- * 快速新增的節點預設為外部對象（新店家、新朋友最常見）；
- * 要改成我的帳戶可在節點管理頁編輯。
+ * 快速新增的節點歸屬由使用端決定（「從」是我的帳戶、「到」是外部對象），
+ * 之後可在節點管理頁修改。
  */
 const props = defineProps<{
   modelValue: string;
