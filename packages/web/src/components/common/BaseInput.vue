@@ -21,6 +21,7 @@ const inputRef = ref<HTMLInputElement | null>(null);
 defineExpose({
   focus: () => inputRef.value?.focus(),
   select: () => inputRef.value?.select(),
+  blur: () => inputRef.value?.blur(),
 });
 </script>
 
