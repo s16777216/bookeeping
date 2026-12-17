@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { Plus } from "lucide-vue-next";
+import { Plus, Search } from "lucide-vue-next";
 import type { FinanceNode } from "@/types/finance";
 import BaseInput from "@/components/common/BaseInput.vue";
+import NodeIcon from "@/components/common/NodeIcon.vue";
 
 /**
  * 節點搜尋框（combobox）：打字篩選節點，找不到就直接新增。
@@ -184,7 +185,12 @@ function onKeydown(event: KeyboardEvent) {
 </script>
 
 <template>
-  <div class="node-combobox">
+  <div class="node-combobox" :class="{ 'has-icon': selectedNode || typed }">
+    <!-- 打字中改顯示搜尋圖示：此時欄位內容不是已選節點 -->
+    <span v-if="selectedNode || typed" class="field-icon" aria-hidden="true">
+      <Search v-if="typed" :size="16" />
+      <NodeIcon v-else :name="selectedNode?.icon" :color="selectedNode?.color" :size="16" />
+    </span>
     <BaseInput
       ref="inputRef"
       v-model="query"
@@ -215,7 +221,8 @@ function onKeydown(event: KeyboardEvent) {
         @mousedown.prevent="selectNode(node)"
         @mouseenter="highlighted = index"
       >
-        {{ node.name }}
+        <NodeIcon :name="node.icon" :color="node.color" :size="16" />
+        <span class="option-name">{{ node.name }}</span>
       </button>
       <button
         v-if="showCreateRow"
@@ -248,6 +255,27 @@ function onKeydown(event: KeyboardEvent) {
 .node-combobox input {
   width: 100%;
   box-sizing: border-box;
+  text-overflow: ellipsis;
+}
+
+.node-combobox.has-icon input {
+  padding-left: 30px;
+}
+
+.field-icon {
+  position: absolute;
+  top: 50%;
+  left: 9px;
+  transform: translateY(-50%);
+  display: flex;
+  /* 點圖示等同點輸入框 */
+  pointer-events: none;
+  color: var(--text-secondary);
+}
+
+.option-name {
+  min-width: 0;
+  overflow: hidden;
   text-overflow: ellipsis;
 }
 
