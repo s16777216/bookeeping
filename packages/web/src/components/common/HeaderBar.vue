@@ -1,30 +1,16 @@
 <script setup lang="ts">
-import { computed } from "vue";
 import { UserRound } from "lucide-vue-next";
 import { useAuth } from "@/composables/useAuth";
 
 defineEmits<{ (e: "open-account"): void }>();
 const { isLoggedIn } = useAuth();
-
-const formattedDate = computed(() => {
-  const d = new Date();
-  const year = d.getFullYear();
-  const month = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  const weekdays = ["週日", "週一", "週二", "週三", "週四", "週五", "週六"];
-  const weekday = weekdays[d.getDay()];
-  return `${year}.${month}.${day} ${weekday}`;
-});
 </script>
 
 <template>
   <header class="header-bar">
-    <div class="header-left">
-      <div class="brand-row">
-        <img src="/icon.png" alt="Bookeeping Logo" class="brand-logo" />
-        <span class="logo-text">BOOKEEPING</span>
-      </div>
-      <div class="date-text font-mono">{{ formattedDate }}</div>
+    <div class="brand-row">
+      <img src="/icon.png" alt="Bookeeping Logo" class="brand-logo" />
+      <span class="logo-text">BOOKEEPING</span>
     </div>
     <div class="header-right">
       <button
@@ -45,14 +31,10 @@ const formattedDate = computed(() => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 16px 20px 12px;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 20px 10px;
+  flex-shrink: 0;
   background-color: var(--bg-color);
   border-bottom: 1px solid var(--border-light);
-}
-
-.header-left {
-  display: flex;
-  flex-direction: column;
 }
 
 .brand-row {
@@ -73,12 +55,6 @@ const formattedDate = computed(() => {
   font-weight: 700;
   letter-spacing: 0.06em;
   color: var(--text-primary);
-}
-
-.date-text {
-  font-size: 12px;
-  color: var(--text-secondary);
-  margin-top: 2px;
 }
 
 .header-right {
