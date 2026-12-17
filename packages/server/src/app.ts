@@ -33,10 +33,10 @@ const requireAuth = createMiddleware<Env>(async (c, next) => {
   await next();
 });
 
-export function createApp(internalSecret: string) {
+export function createApp(internalSecret: string, version = "dev") {
   return new Hono<Env>()
     .use("/internal/*", requireInternalSecret(internalSecret))
-    .get("/internal/health", (c) => c.json({ ok: true }))
+    .get("/internal/health", (c) => c.json({ ok: true, version }))
     .get("/internal/me", requireAuth, (c) => c.json({ userId: c.get("userId") }));
 }
 

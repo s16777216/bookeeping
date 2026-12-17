@@ -10,6 +10,11 @@ const __dirname = path.dirname(__filename);
 
 export default defineConfig({
     base: "/",
+    define: {
+      // 帳號面板顯示的版本，用建置時間就不需要部署環境額外傳參數
+      __BUILD_TIME__: JSON.stringify(Date.now()),
+      __GIT_SHA__: JSON.stringify(process.env.GIT_SHA || "dev"),
+    },
     server: {
       // 開發時把後端 API 轉到本機 PocketBase（docker compose 或 pocketbase serve）
       proxy: {
