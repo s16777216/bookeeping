@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { serve } from "@hono/node-server";
 import { createApp } from "./app.js";
 
@@ -8,6 +9,15 @@ if (!secret) {
 }
 
 const port = Number(process.env.PORT ?? 3000);
-serve({ fetch: createApp(secret).fetch, port }, (info) => {
+/** 建置映像時寫入的 HEAD SHA；本機執行沒有這個檔案 */
+function readVersion(): string {
+  try {
+    return readFileSync(new URL("./version.txt", import.meta.url), "utf8").trim() || "dev";
+  } catch {
+    return "dev";
+  }
+}
+
+serve({ fetch: createApp(secret, readVersion()).fetch, port }, (info) => {
   console.log(`hono listening on :${info.port}`);
 });

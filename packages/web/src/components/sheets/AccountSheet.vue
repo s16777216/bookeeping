@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { watch } from "vue";
+import { ref, watch } from "vue";
 import { useAuth } from "@/composables/useAuth";
 import BaseSheet from "@/components/sheets/BaseSheet.vue";
 
@@ -17,6 +17,26 @@ const {
   refreshAuthMethods,
 } = useAuth();
 
+/** 後端版本；離線或後端沒回應時為空字串，不顯示 */
+const serverVersion = ref("");
+
+async function loadServerVersion() {
+  try {
+    const res = await fetch("/api/custom/health", { signal: AbortSignal.timeout(5000) });
+    const body: unknown = res.ok ? await res.json() : null;
+    serverVersion.value = (body as { version?: string } | null)?.version ?? "";
+  } catch {
+    serverVersion.value = "";
+  }
+}
+
+watch(
+  () => props.isOpen,
+  (open) => {
+    if (open) void loadServerVersion();
+  },
+);
+
 // 開啟時若尚未確認（啟動時離線或暫時失敗）就重試一次
 watch(
   () => props.isOpen,
@@ -24,6 +44,15 @@ watch(
     if (open && googleAvailable.value !== true) void refreshAuthMethods();
   },
 );
+
+const version = __GIT_SHA__;
+const builtAt = new Date(__BUILD_TIME__).toLocaleString("zh-TW", {
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
 </script>
 
 <template>
@@ -52,6 +81,11 @@ watch(
         <p v-if="googleAvailable !== true" class="account-note">目前無法登入</p>
         <p v-if="error" class="account-error">{{ error }}</p>
       </template>
+
+      <div class="app-version font-mono">
+        <p>版本 {{ version }} · {{ builtAt }}</p>
+        <p v-if="serverVersion">後端 {{ serverVersion }}</p>
+      </div>
     </div>
   </BaseSheet>
 </template>
@@ -81,6 +115,13 @@ watch(
   margin: 0;
   font-size: 13px;
   color: var(--text-secondary);
+}
+
+.app-version {
+  margin: 0;
+  text-align: center;
+  font-size: 11px;
+  color: var(--text-muted);
 }
 
 .account-error {

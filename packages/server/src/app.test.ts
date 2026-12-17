@@ -26,7 +26,14 @@ describe("來源密鑰驗證", () => {
   it("密鑰正確回 200", async () => {
     const res = await request("/internal/health", { "X-Webhook-Secret": SECRET });
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true });
+    expect(await res.json()).toEqual({ ok: true, version: "dev" });
+  });
+
+  it("health 回傳建置時的版本", async () => {
+    const res = await createApp(SECRET, "abc1234").request("/internal/health", {
+      headers: { "X-Webhook-Secret": SECRET },
+    });
+    expect(await res.json()).toEqual({ ok: true, version: "abc1234" });
   });
 
   it("伺服器未設定密鑰時一律拒絕，即使請求也沒帶", async () => {
