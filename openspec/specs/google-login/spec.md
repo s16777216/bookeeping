@@ -1,4 +1,9 @@
-## ADDED Requirements
+# google-login Specification
+
+## Purpose
+提供可選的 Google 帳號登入與登出，並確保後端僅透過 PocketBase 對外；登入與否不影響離線記帳。
+
+## Requirements
 
 ### Requirement: Optional Google Sign-In
 系統 SHALL 提供可選的 Google 帳號登入與登出；是否登入 MUST NOT 影響既有的離線記帳功能。
@@ -10,6 +15,14 @@
 #### Scenario: 透過 Google 登入
 - **WHEN** 使用者開啟帳號抽屜並點擊「使用 Google 登入」且完成授權
 - **THEN** 抽屜顯示使用者名稱或 Email 與「登出」按鈕，且重新開啟 App 後維持登入狀態
+
+#### Scenario: iOS 以整頁跳轉登入
+- **WHEN** iOS 使用者點擊「使用 Google 登入」並完成授權
+- **THEN** 系統回到 `/auth/callback` 完成登入，並開啟帳號抽屜顯示結果
+
+#### Scenario: 登入失敗
+- **WHEN** 授權被取消、回跳資料驗證失敗或後端拒絕換取登入
+- **THEN** 帳號抽屜顯示失敗訊息，本機記帳資料與功能不受影響
 
 #### Scenario: 登出
 - **WHEN** 已登入的使用者點擊「登出」

@@ -31,5 +31,5 @@
 ## Impact
 
 - **新增／調整檔案**：`packages/server/`、`packages/pocketbase/`、`compose.yml`、`packages/web/nginx.conf`、`packages/web/vite.config.ts`、`.env.example`、`.gitignore`、`.github/dependabot.yml`、`.github/workflows/deploy.yml`、`packages/web/src/lib/pocketbase.ts`、`packages/web/src/composables/useAuth.ts`、`packages/web/src/components/sheets/AccountSheet.vue`、`HeaderBar.vue`、`App.vue`
-- **外部設定（人工）**：Google Cloud Console 建立 OAuth client，redirect URI 為 `https://<網域>/api/oauth2-redirect`；Komodo Stack 設定環境變數 `GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET`、`INTERNAL_SECRET`、`PB_SUPERUSER_EMAIL`、`PB_SUPERUSER_PASSWORD`。
+- **外部設定（人工）**：Google Cloud Console 建立 OAuth client，redirect URI 為 `https://<網域>/api/oauth2-redirect` 與 `https://<網域>/auth/callback`（iOS）；Komodo Stack 設定環境變數 `GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET`、`INTERNAL_SECRET`、`PB_SUPERUSER_EMAIL`、`PB_SUPERUSER_PASSWORD`。
 - **使用者可見影響**：Header 右上角多一個帳號入口；其餘行為不變。
