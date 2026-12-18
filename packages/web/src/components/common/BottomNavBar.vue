@@ -98,9 +98,11 @@ const emit = defineEmits<{
   min-height: calc(58px + env(safe-area-inset-bottom, 0px));
   background-color: var(--bg-surface);
   border-top: 1px solid var(--border-light);
-  display: flex;
-  justify-content: space-around;
-  align-items: flex-start;
+  /* 左 2 欄、中間「＋」、右 2 欄：左右欄等寬，「＋」才會在正中央 */
+  display: grid;
+  grid-template-columns: 1fr 1fr auto 1fr 1fr;
+  justify-items: center;
+  align-items: start;
   padding-top: 8px;
   padding-bottom: max(16px, env(safe-area-inset-bottom, 16px));
   z-index: 500;
