@@ -1,16 +1,21 @@
 <script setup lang="ts">
-import { Receipt, Network, Plus, WalletCards, Clock } from "lucide-vue-next";
+import { Receipt, Network, Plus, WalletCards, Clock, Settings } from "lucide-vue-next";
+import { useAuth } from "@/composables/useAuth";
+
+type Tab = "ledger" | "graph" | "nodes" | "pending" | "settings";
 
 const props = defineProps<{
-  currentTab: "ledger" | "graph" | "nodes" | "pending";
+  currentTab: Tab;
   pendingCount: number;
 }>();
 
 /** 暫時隱藏「待執行」分頁；頁面與資料都保留，改成 true 即可恢復 */
 const showPendingTab = false;
 
+const { isLoggedIn } = useAuth();
+
 const emit = defineEmits<{
-  (e: "changeTab", tab: "ledger" | "graph" | "nodes" | "pending"): void;
+  (e: "changeTab", tab: Tab): void;
   (e: "openEntry"): void;
 }>();
 </script>
@@ -66,6 +71,18 @@ const emit = defineEmits<{
     >
       <span class="nav-icon"><WalletCards :size="20" :stroke-width="props.currentTab === 'nodes' ? 2.25 : 1.75" /></span>
       <span class="nav-label">節點管理</span>
+    </button>
+
+    <button
+      class="nav-item"
+      :class="{ active: props.currentTab === 'settings' }"
+      @click="emit('changeTab', 'settings')"
+    >
+      <span class="nav-icon">
+        <Settings :size="20" :stroke-width="props.currentTab === 'settings' ? 2.25 : 1.75" />
+        <span v-if="isLoggedIn" class="login-dot" aria-label="已登入"></span>
+      </span>
+      <span class="nav-label">設定</span>
     </button>
   </nav>
 </template>
@@ -132,6 +149,17 @@ const emit = defineEmits<{
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.login-dot {
+  position: absolute;
+  top: -2px;
+  right: -5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent-income);
+  border: 2px solid var(--bg-surface);
 }
 
 .nav-label {
