@@ -1,27 +1,8 @@
-<script setup lang="ts">
-import { UserRound } from "lucide-vue-next";
-import { useAuth } from "@/composables/useAuth";
-
-defineEmits<{ (e: "open-account"): void }>();
-const { isLoggedIn } = useAuth();
-</script>
-
 <template>
   <header class="header-bar">
     <div class="brand-row">
       <img src="/icon.png" alt="Bookeeping Logo" class="brand-logo" />
       <span class="logo-text">BOOKEEPING</span>
-    </div>
-    <div class="header-right">
-      <button
-        class="account-btn"
-        :class="{ active: isLoggedIn }"
-        type="button"
-        aria-label="帳號"
-        @click="$emit('open-account')"
-      >
-        <UserRound :size="18" />
-      </button>
     </div>
   </header>
 </template>
@@ -55,35 +36,6 @@ const { isLoggedIn } = useAuth();
   font-weight: 700;
   letter-spacing: 0.06em;
   color: var(--text-primary);
-}
-
-.header-right {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.account-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-full);
-  border: 1px solid var(--border-light);
-  background: var(--bg-container);
-  color: var(--text-secondary);
-  cursor: pointer;
-}
-
-.account-btn.active {
-  color: var(--accent-income);
-  border-color: var(--accent-income);
-  background: var(--accent-income-bg);
-}
-
-.account-btn:active {
-  transform: scale(0.94);
 }
 
 .sync-badge {
