@@ -2,7 +2,7 @@
 import { computed, nextTick, ref, watch } from "vue";
 import { ulid } from "ulid";
 import { Plus, Trash2, Layers, Receipt, ArrowRight } from "lucide-vue-next";
-import type { FinanceEdge, FinanceNode, FinanceTag, ReceiptItem } from "@/types/finance";
+import type { FinanceEdge, FinanceNode, FinanceTag, NodeOwner, ReceiptItem } from "@/types/finance";
 import BaseSheet from "@/components/sheets/BaseSheet.vue";
 import BaseInput from "@/components/common/BaseInput.vue";
 import CalculatorKeypad from "@/components/common/CalculatorKeypad.vue";
@@ -18,14 +18,17 @@ interface DraftItem {
 
 const props = defineProps<{
   isOpen: boolean;
-  nodes: FinanceNode[];
+  /** 「從」欄位的節點，順序即清單順序，也決定新增時的預設值 */
+  fromNodes: FinanceNode[];
+  /** 「到」欄位的節點 */
+  toNodes: FinanceNode[];
   tags: FinanceTag[];
   initialFromNode?: FinanceNode | null;
   initialEdge?: FinanceEdge | null;
   /** 新增模式時，執行日期欄位的預設值（未指定時為今天） */
   defaultDate?: Date | null;
-  /** 搜尋框快速新增節點（預設為外部對象） */
-  onCreateNode: (name: string) => Promise<FinanceNode>;
+  /** 搜尋框快速新增節點 */
+  onCreateNode: (name: string, owner: NodeOwner) => Promise<FinanceNode>;
   onCreateTag: (name: string) => Promise<FinanceTag>;
   onRenameTag: (id: string, name: string) => Promise<void>;
   onArchiveTag: (id: string) => Promise<void>;
@@ -78,8 +81,6 @@ const keypadRef = ref<InstanceType<typeof CalculatorKeypad> | null>(null);
 const amount = ref(0);
 const isEvaluated = ref(false);
 const isCalcError = ref(false);
-
-const activeNodes = computed(() => props.nodes);
 
 const totalItemsAmount = computed(() =>
   items.value.reduce((sum, item) => sum + (item.amount || 0), 0),
@@ -248,11 +249,11 @@ watch(
         // === 新增模式 (Create Mode) ===
         fromId.value =
           props.initialFromNode?.id ||
-          props.nodes.find((node) => node.owner === "me")?.id ||
+          props.fromNodes.find((node) => node.owner === "me")?.id ||
           "";
         toId.value =
-          props.nodes.find((node) => node.owner === "external")?.id ||
-          props.nodes.find((node) => node.id !== fromId.value)?.id ||
+          props.toNodes.find((node) => node.owner === "external")?.id ||
+          props.toNodes.find((node) => node.id !== fromId.value)?.id ||
           "";
         mode.value = "single";
         items.value = [];
@@ -403,17 +404,17 @@ function submit() {
       <div class="node-selectors">
         <NodeCombobox
           v-model="fromId"
-          :nodes="activeNodes"
+          :nodes="props.fromNodes"
           label="從"
-          :on-create-node="props.onCreateNode"
+          :on-create-node="(name: string) => props.onCreateNode(name, 'me')"
         />
         <ArrowRight class="flow-arrow" :size="18" aria-hidden="true" />
         <NodeCombobox
           v-model="toId"
-          :nodes="activeNodes"
+          :nodes="props.toNodes"
           label="到"
           align="right"
-          :on-create-node="props.onCreateNode"
+          :on-create-node="(name: string) => props.onCreateNode(name, 'external')"
         />
       </div>
 

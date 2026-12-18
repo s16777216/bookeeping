@@ -3,9 +3,10 @@ name: Validate and deploy with Komodo
 on:
   push:
     branches: [main]
-  # 合併前先跑 validate（不部署），可設為 main 分支保護的必要檢查
+  # 合併前先跑 validate（不部署）。含 develop，讓 dependabot 與功能 PR 也有驗證；
+  # main 的分支保護可將 validate 設為必要檢查
   pull_request:
-    branches: [main]
+    branches: [main, develop]
   workflow_dispatch:
 
 permissions: {}

@@ -44,7 +44,8 @@ html, body {
   font-family: var(--font-sans);
   font-size: 15px;
   line-height: 1.5;
-  overflow-x: hidden;
+  /* 整頁不捲動，只有內容區（.tab-content）捲 */
+  overflow: hidden;
   user-select: none;
   -webkit-font-smoothing: antialiased;
 }
@@ -52,7 +53,7 @@ html, body {
 /* Mobile PWA Shell Layout */
 #app {
   width: 100%;
-  min-height: 100%;
+  height: 100%;
   display: flex;
   justify-content: center;
   background-color: var(--bg-color);
@@ -61,14 +62,11 @@ html, body {
 .app-container {
   width: 100%;
   max-width: 480px;
-  min-height: 100vh;
-  min-height: 100dvh;
+  height: 100%;
   display: flex;
   flex-direction: column;
   background-color: var(--bg-color);
   position: relative;
-  padding-top: env(safe-area-inset-top, 0px);
-  padding-bottom: calc(60px + max(16px, env(safe-area-inset-bottom, 16px)) + 16px);
   box-shadow: 0 0 40px rgba(0, 0, 0, 0.03);
 }
 

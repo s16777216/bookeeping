@@ -21,4 +21,4 @@
 ## 5. 驗證
 - [x] 5.1 `npm run build` 與 `server` build 通過
 - [x] 5.2 本機 docker compose 啟動，驗證 health 鏈路、密鑰 403／401、管理後台不可達
-- [ ] 5.3 以 Google 實際登入／登出（需人工提供 OAuth client），含 iOS PWA 彈窗驗證
+- [x] 5.3 以 Google 實際登入／登出（需人工提供 OAuth client），含 iOS PWA 彈窗驗證

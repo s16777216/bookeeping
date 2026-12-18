@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { Plus } from "lucide-vue-next";
+import { Plus, Search } from "lucide-vue-next";
 import type { FinanceNode } from "@/types/finance";
 import BaseInput from "@/components/common/BaseInput.vue";
+import NodeIcon from "@/components/common/NodeIcon.vue";
 
 /**
  * 節點搜尋框（combobox）：打字篩選節點，找不到就直接新增。
- * 快速新增的節點預設為外部對象（新店家、新朋友最常見）；
- * 要改成我的帳戶可在節點管理頁編輯。
+ * 觸控裝置點第一下只展開清單，再點一下才叫出鍵盤。
+ * 快速新增的節點歸屬由使用端決定（「從」是我的帳戶、「到」是外部對象），
+ * 之後可在節點管理頁修改。
  */
 const props = defineProps<{
   modelValue: string;
@@ -31,6 +33,11 @@ const creating = ref(false);
 const createError = ref("");
 /** 是否已打字；未打字時欄位裡是已選節點名稱，不能拿來篩選 */
 const typed = ref(false);
+/** false 時 inputmode="none"：聚焦不會跳出螢幕鍵盤（實體鍵盤不受影響） */
+const keyboardEnabled = ref(false);
+/** pointerdown 當下的狀態，用來分辨是第一下還是再點一下 */
+let tappedWhileFocused = false;
+let tappedWhileOpen = false;
 
 const selectedNode = computed(
   () => props.nodes.find((node) => node.id === props.modelValue) ?? null,
@@ -74,6 +81,35 @@ function selectNode(node: FinanceNode) {
   typed.value = false;
   open.value = false;
   createError.value = "";
+  dismissKeyboard();
+}
+
+/** 選好節點後收起螢幕鍵盤，下次點欄位又從只看清單開始 */
+function dismissKeyboard() {
+  if (keyboardEnabled.value) inputRef.value?.blur();
+}
+
+function onPointerdown(event: PointerEvent) {
+  tappedWhileFocused =
+    event.pointerType !== "mouse" && document.activeElement === event.target;
+  tappedWhileOpen = open.value;
+}
+
+function onClick(event: MouseEvent) {
+  if (!tappedWhileFocused) return;
+  tappedWhileFocused = false;
+  // 清單已收起（剛選完節點）：先展開清單就好
+  if (!tappedWhileOpen) {
+    onFocus();
+    return;
+  }
+  if (keyboardEnabled.value) return;
+  // iOS 只有在使用者手勢內重新聚焦才會跳鍵盤，所以要直接改 DOM、同步 blur + focus
+  const input = event.target as HTMLInputElement;
+  input.blur();
+  keyboardEnabled.value = true;
+  input.inputMode = "text";
+  input.focus();
 }
 
 async function createAndSelect() {
@@ -87,6 +123,7 @@ async function createAndSelect() {
     query.value = node.name;
     typed.value = false;
     open.value = false;
+    dismissKeyboard();
   } catch {
     createError.value = "新增失敗，請再試一次";
   } finally {
@@ -115,6 +152,7 @@ function onBlur() {
   // 用 mousedown.prevent 攔截選項點擊，所以走到這裡就是真的離開：
   // 關閉下拉、把未送出的輸入還原成已選節點名稱
   open.value = false;
+  keyboardEnabled.value = false;
   syncQuery();
 }
 
@@ -147,7 +185,12 @@ function onKeydown(event: KeyboardEvent) {
 </script>
 
 <template>
-  <div class="node-combobox">
+  <div class="node-combobox" :class="{ 'has-icon': selectedNode || typed }">
+    <!-- 打字中改顯示搜尋圖示：此時欄位內容不是已選節點 -->
+    <span v-if="selectedNode || typed" class="field-icon" aria-hidden="true">
+      <Search v-if="typed" :size="16" />
+      <NodeIcon v-else :name="selectedNode?.icon" :color="selectedNode?.color" :size="16" />
+    </span>
     <BaseInput
       ref="inputRef"
       v-model="query"
@@ -158,6 +201,9 @@ function onKeydown(event: KeyboardEvent) {
       :aria-label="label"
       :placeholder="label === '從' ? '從哪個帳戶' : '到哪個對象'"
       autocomplete="off"
+      :inputmode="keyboardEnabled ? 'text' : 'none'"
+      @pointerdown="onPointerdown"
+      @click="onClick"
       @focus="onFocus"
       @blur="onBlur"
       @input="onInput"
@@ -175,7 +221,8 @@ function onKeydown(event: KeyboardEvent) {
         @mousedown.prevent="selectNode(node)"
         @mouseenter="highlighted = index"
       >
-        {{ node.name }}
+        <NodeIcon :name="node.icon" :color="node.color" :size="16" />
+        <span class="option-name">{{ node.name }}</span>
       </button>
       <button
         v-if="showCreateRow"
@@ -208,6 +255,27 @@ function onKeydown(event: KeyboardEvent) {
 .node-combobox input {
   width: 100%;
   box-sizing: border-box;
+  text-overflow: ellipsis;
+}
+
+.node-combobox.has-icon input {
+  padding-left: 30px;
+}
+
+.field-icon {
+  position: absolute;
+  top: 50%;
+  left: 9px;
+  transform: translateY(-50%);
+  display: flex;
+  /* 點圖示等同點輸入框 */
+  pointer-events: none;
+  color: var(--text-secondary);
+}
+
+.option-name {
+  min-width: 0;
+  overflow: hidden;
   text-overflow: ellipsis;
 }
 

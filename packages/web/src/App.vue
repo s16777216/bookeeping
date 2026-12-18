@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, onMounted } from "vue";
 import { useGraphEngine } from "@/composables/useGraphEngine";
+import { sortByRecentUse } from "@/lib/nodeOrder";
 import type { FinanceEdge, FinanceNode, ReceiptItem } from "@/types/finance";
 
 import HeaderBar from "@/components/common/HeaderBar.vue";
@@ -46,6 +47,10 @@ const initialFromNode = ref<FinanceNode | null>(null);
 const selectedEdge = ref<FinanceEdge | null>(null);
 /** 新增模式時表單執行日期的預設值（由收據頁所選那天帶入，未指定為今天） */
 const entryDefaultDate = ref<Date | null>(null);
+
+/** 記帳表單「從」「到」各自依最近使用排序 */
+const fromNodes = computed(() => sortByRecentUse(nodes.value, edges.value, "from_node_id"));
+const toNodes = computed(() => sortByRecentUse(nodes.value, edges.value, "to_node_id"));
 
 const pendingCount = computed(() => edges.value.filter((e) => !e.executed_at).length);
 
@@ -165,12 +170,13 @@ async function handleReceiptDelete(id: string) {
     <!-- 通用收據表單抽屜（支援建立與編輯） -->
     <ReceiptFormSheet
       :is-open="isReceiptFormOpen"
-      :nodes="nodes"
+      :from-nodes="fromNodes"
+      :to-nodes="toNodes"
       :tags="tags"
       :initial-from-node="initialFromNode"
       :initial-edge="selectedEdge"
       :default-date="entryDefaultDate"
-      :on-create-node="(name) => createNode({ name, owner: 'external' })"
+      :on-create-node="(name, owner) => createNode({ name, owner })"
       :on-create-tag="createTag"
       :on-rename-tag="renameTag"
       :on-archive-tag="archiveTag"
@@ -192,6 +198,12 @@ async function handleReceiptDelete(id: string) {
 <style scoped>
 .tab-content {
   flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* 底部導覽是 fixed，留白讓最後一筆不被蓋住 */
+  padding-bottom: calc(60px + max(16px, env(safe-area-inset-bottom, 16px)) + 16px);
   display: flex;
   flex-direction: column;
 }

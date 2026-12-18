@@ -1,4 +1,8 @@
-.git
+# 只放行解析 HEAD SHA 需要的檔案（scripts/git-sha.mjs）
+.git/*
+!.git/HEAD
+!.git/refs
+!.git/packed-refs
 .github
 .vscode
 .agent
