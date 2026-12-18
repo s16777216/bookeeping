@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, onMounted } from "vue";
+import { computed, ref, onMounted, watch } from "vue";
 import { useGraphEngine } from "@/composables/useGraphEngine";
 import { sortByRecentUse } from "@/lib/nodeOrder";
 import type { FinanceEdge, FinanceNode, ReceiptItem } from "@/types/finance";
@@ -13,6 +13,8 @@ import PendingView from "@/views/PendingView.vue";
 import ReceiptFormSheet from "@/components/sheets/ReceiptFormSheet.vue";
 import SettingsView from "@/views/SettingsView.vue";
 import { useAuth } from "@/composables/useAuth";
+import WelcomeView from "@/views/WelcomeView.vue";
+import { markWelcomeSeen, shouldShowWelcome } from "@/lib/welcome";
 import BottomNavBar from "@/components/common/BottomNavBar.vue";
 
 const {
@@ -38,7 +40,24 @@ const {
   archiveTag,
 } = useGraphEngine();
 
-const { init: initAuth, redirectResult } = useAuth();
+const { init: initAuth, redirectResult, isLoggedIn } = useAuth();
+
+const showWelcome = ref(
+  shouldShowWelcome(window.localStorage, {
+    loggedIn: isLoggedIn.value,
+    returnedFromLogin: redirectResult.value !== null,
+  }),
+);
+
+function dismissWelcome() {
+  markWelcomeSeen(window.localStorage);
+  showWelcome.value = false;
+}
+
+// 在歡迎畫面登入成功（彈窗流程）後直接進入 app
+watch(isLoggedIn, (loggedIn) => {
+  if (loggedIn && showWelcome.value) dismissWelcome();
+});
 
 const currentTab = ref<"ledger" | "graph" | "nodes" | "pending" | "settings">("ledger");
 const isReceiptFormOpen = ref<boolean>(false);
@@ -117,6 +136,7 @@ async function handleReceiptDelete(id: string) {
 
 <template>
   <div class="app-container">
+    <WelcomeView v-if="showWelcome" @skip="dismissWelcome" />
     <!-- 頂部狀態列 -->
     <!-- 設定頁有自己的頂欄，不顯示 header -->
     <HeaderBar v-if="currentTab !== 'settings'" />
