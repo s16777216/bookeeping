@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, onMounted } from "vue";
+import { computed, ref, onMounted, watch } from "vue";
 import { useGraphEngine } from "@/composables/useGraphEngine";
 import { sortByRecentUse } from "@/lib/nodeOrder";
 import type { FinanceEdge, FinanceNode, ReceiptItem } from "@/types/finance";
@@ -11,8 +11,10 @@ import GraphView from "@/views/GraphView.vue";
 import NodesView from "@/views/NodesView.vue";
 import PendingView from "@/views/PendingView.vue";
 import ReceiptFormSheet from "@/components/sheets/ReceiptFormSheet.vue";
-import AccountSheet from "@/components/sheets/AccountSheet.vue";
+import SettingsView from "@/views/SettingsView.vue";
 import { useAuth } from "@/composables/useAuth";
+import WelcomeView from "@/views/WelcomeView.vue";
+import { markWelcomeSeen, shouldShowWelcome } from "@/lib/welcome";
 import BottomNavBar from "@/components/common/BottomNavBar.vue";
 
 const {
@@ -38,10 +40,26 @@ const {
   archiveTag,
 } = useGraphEngine();
 
-const { init: initAuth, redirectResult } = useAuth();
-const isAccountOpen = ref<boolean>(false);
+const { init: initAuth, redirectResult, isLoggedIn } = useAuth();
 
-const currentTab = ref<"ledger" | "graph" | "nodes" | "pending">("ledger");
+const showWelcome = ref(
+  shouldShowWelcome(window.localStorage, {
+    loggedIn: isLoggedIn.value,
+    returnedFromLogin: redirectResult.value !== null,
+  }),
+);
+
+function dismissWelcome() {
+  markWelcomeSeen(window.localStorage);
+  showWelcome.value = false;
+}
+
+// 在歡迎畫面登入成功（彈窗流程）後直接進入 app
+watch(isLoggedIn, (loggedIn) => {
+  if (loggedIn && showWelcome.value) dismissWelcome();
+});
+
+const currentTab = ref<"ledger" | "graph" | "nodes" | "pending" | "settings">("ledger");
 const isReceiptFormOpen = ref<boolean>(false);
 const initialFromNode = ref<FinanceNode | null>(null);
 const selectedEdge = ref<FinanceEdge | null>(null);
@@ -59,8 +77,8 @@ async function handleCompleteEdge(edge: FinanceEdge) {
 }
 
 onMounted(async () => {
-  // 從 Google 整頁跳轉回來：開啟帳號抽屜顯示登入結果
-  if (redirectResult.value) isAccountOpen.value = true;
+  // 從 Google 整頁跳轉回來：切到設定分頁顯示登入結果
+  if (redirectResult.value) currentTab.value = "settings";
   await init();
   // 登入為選用功能：不等待、失敗也不影響記帳
   void initAuth();
@@ -118,10 +136,11 @@ async function handleReceiptDelete(id: string) {
 
 <template>
   <div class="app-container">
+    <WelcomeView v-if="showWelcome" @skip="dismissWelcome" />
     <!-- 頂部狀態列 -->
-    <HeaderBar @open-account="isAccountOpen = true" />
+    <!-- 設定頁有自己的頂欄，不顯示 header -->
+    <HeaderBar v-if="currentTab !== 'settings'" />
     <UpdateBanner />
-    <AccountSheet :is-open="isAccountOpen" @close="isAccountOpen = false" />
 
     <!-- 1. 收據帳本分頁 (Ledger Tab) -->
     <main v-if="currentTab === 'ledger'" class="tab-content">
@@ -166,6 +185,9 @@ async function handleReceiptDelete(id: string) {
         :on-archive-node="archiveNode"
       />
     </main>
+
+    <!-- 4. 設定 (Settings Tab) -->
+    <SettingsView v-else-if="currentTab === 'settings'" />
 
     <!-- 通用收據表單抽屜（支援建立與編輯） -->
     <ReceiptFormSheet

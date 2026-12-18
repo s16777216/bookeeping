@@ -1,13 +1,21 @@
 <script setup lang="ts">
-import { Receipt, Network, Plus, WalletCards, Clock } from "lucide-vue-next";
+import { Receipt, Network, Plus, WalletCards, Clock, Settings } from "lucide-vue-next";
+import { useAuth } from "@/composables/useAuth";
+
+type Tab = "ledger" | "graph" | "nodes" | "pending" | "settings";
 
 const props = defineProps<{
-  currentTab: "ledger" | "graph" | "nodes" | "pending";
+  currentTab: Tab;
   pendingCount: number;
 }>();
 
+/** 暫時隱藏「待執行」分頁；頁面與資料都保留，改成 true 即可恢復 */
+const showPendingTab = false;
+
+const { isLoggedIn } = useAuth();
+
 const emit = defineEmits<{
-  (e: "changeTab", tab: "ledger" | "graph" | "nodes" | "pending"): void;
+  (e: "changeTab", tab: Tab): void;
   (e: "openEntry"): void;
 }>();
 </script>
@@ -16,14 +24,15 @@ const emit = defineEmits<{
   <nav class="bottom-nav-bar">
     <button
       class="nav-item"
-      :class="{ active: props.currentTab === 'ledger' }"
-      @click="emit('changeTab', 'ledger')"
+      :class="{ active: props.currentTab === 'graph' }"
+      @click="emit('changeTab', 'graph')"
     >
-      <span class="nav-icon"><Receipt :size="20" :stroke-width="props.currentTab === 'ledger' ? 2.25 : 1.75" /></span>
-      <span class="nav-label">收據</span>
+      <span class="nav-icon"><Network :size="20" :stroke-width="props.currentTab === 'graph' ? 2.25 : 1.75" /></span>
+      <span class="nav-label">統計</span>
     </button>
 
     <button
+      v-if="showPendingTab"
       class="nav-item"
       :class="{ active: props.currentTab === 'pending' }"
       @click="emit('changeTab', 'pending')"
@@ -37,11 +46,11 @@ const emit = defineEmits<{
 
     <button
       class="nav-item"
-      :class="{ active: props.currentTab === 'graph' }"
-      @click="emit('changeTab', 'graph')"
+      :class="{ active: props.currentTab === 'ledger' }"
+      @click="emit('changeTab', 'ledger')"
     >
-      <span class="nav-icon"><Network :size="20" :stroke-width="props.currentTab === 'graph' ? 2.25 : 1.75" /></span>
-      <span class="nav-label">統計</span>
+      <span class="nav-icon"><Receipt :size="20" :stroke-width="props.currentTab === 'ledger' ? 2.25 : 1.75" /></span>
+      <span class="nav-label">收據</span>
     </button>
 
     <!-- 中央懸浮主要動作按鈕 -->
@@ -62,6 +71,18 @@ const emit = defineEmits<{
     >
       <span class="nav-icon"><WalletCards :size="20" :stroke-width="props.currentTab === 'nodes' ? 2.25 : 1.75" /></span>
       <span class="nav-label">節點管理</span>
+    </button>
+
+    <button
+      class="nav-item"
+      :class="{ active: props.currentTab === 'settings' }"
+      @click="emit('changeTab', 'settings')"
+    >
+      <span class="nav-icon">
+        <Settings :size="20" :stroke-width="props.currentTab === 'settings' ? 2.25 : 1.75" />
+        <span v-if="isLoggedIn" class="login-dot" aria-label="已登入"></span>
+      </span>
+      <span class="nav-label">設定</span>
     </button>
   </nav>
 </template>
@@ -128,6 +149,17 @@ const emit = defineEmits<{
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.login-dot {
+  position: absolute;
+  top: -2px;
+  right: -5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent-income);
+  border: 2px solid var(--bg-surface);
 }
 
 .nav-label {
