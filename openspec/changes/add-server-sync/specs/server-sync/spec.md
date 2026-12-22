@@ -1,0 +1,105 @@
+## ADDED Requirements
+
+### Requirement: Optional Account Sync
+系統 SHALL 在使用者登入後，把節點、收據與標籤同步到伺服器並在同一帳號的其他裝置還原；同步 MUST 為選用且 MUST NOT 影響離線記帳。
+
+#### Scenario: 未登入或後端無法連線
+- **WHEN** 使用者未登入、離線或後端無法連線
+- **THEN** 記帳、節點管理與圖論分析照常運作，不顯示錯誤，變更保留在本機待上傳
+
+#### Scenario: 登入後上傳本機變更
+- **WHEN** 使用者登入並完成同步
+- **THEN** 本機待上傳的節點、收據與標籤被送到伺服器，且上傳成功的紀錄不再標為待上傳
+
+#### Scenario: 其他裝置取得變更
+- **WHEN** 同一帳號在另一台裝置新增、修改或刪除了收據，本裝置回到前景並同步
+- **THEN** 本裝置的收據清單與餘額反映該變更
+
+#### Scenario: 離線寫入後恢復網路
+- **WHEN** 使用者離線新增收據，之後網路恢復
+- **THEN** 系統自動同步，使用者不需手動操作
+
+### Requirement: Per-Record Last-Writer-Wins
+系統 SHALL 以單筆紀錄的 `updated_at` 判定衝突，較新者勝；伺服器 MUST 強制此規則，不得被較舊的請求覆蓋。
+
+#### Scenario: 較舊的上傳被拒
+- **WHEN** 裝置上傳的紀錄 `updated_at` 小於或等於伺服器版本
+- **THEN** 伺服器不覆蓋並回報該筆為 stale，其餘紀錄不受影響，該裝置下一次下載後取得較新版本
+
+#### Scenario: 較新的遠端變更覆蓋本機
+- **WHEN** 下載到的紀錄 `updated_at` 大於本機版本
+- **THEN** 本機以遠端版本覆蓋，且不被標為待上傳
+
+#### Scenario: 裝置時鐘超前
+- **WHEN** 上傳的 `updated_at` 超過伺服器時間 5 分鐘以上
+- **THEN** 伺服器以伺服器時間取代該值再判定
+
+### Requirement: Soft Delete Propagation
+系統 SHALL 以軟刪除傳遞刪除，伺服器 MUST NOT 實體刪除紀錄。
+
+#### Scenario: 刪除收據
+- **WHEN** 使用者在一台裝置刪除收據並同步
+- **THEN** 其他裝置同步後該收據不再顯示，伺服器仍保留 `is_deleted = true` 的墓碑
+
+### Requirement: Incremental Pull By Server Cursor
+系統 SHALL 以伺服器時間游標增量下載變更，且套用 MUST 具冪等性。
+
+#### Scenario: 分頁下載
+- **WHEN** 伺服器變更筆數超過單頁上限
+- **THEN** 回應標示尚有更多資料，用戶端持續下載直到完成，且游標在每頁成功套用後才前進
+
+#### Scenario: 重複套用
+- **WHEN** 同一批變更因同毫秒邊界或重試被下載兩次
+- **THEN** 本機資料與只套用一次相同
+
+#### Scenario: 套用順序
+- **WHEN** 一批變更同時含標籤、節點與收據
+- **THEN** 系統在單一交易內依標籤、節點、收據順序寫入，收據不會短暫指向不存在的節點
+
+### Requirement: First Sign-In Merge
+系統 SHALL 在第一次登入時合併本機與雲端資料，且不得讓各裝置的預設種子資料重複出現。
+
+#### Scenario: 雲端為空
+- **WHEN** 雲端沒有任何資料
+- **THEN** 本機全部資料（含初始節點）被上傳
+
+#### Scenario: 本機只有未動過的種子且雲端有資料
+- **WHEN** 本機資料僅為初始種子、使用者尚未修改，且雲端已有資料
+- **THEN** 系統捨棄本機種子並採用雲端資料
+
+#### Scenario: 兩邊都有使用者資料
+- **WHEN** 本機與雲端都有使用者建立的資料
+- **THEN** 系統取聯集，不覆蓋任何一邊的資料
+
+### Requirement: Tag De-duplication
+系統 SHALL 依正規化名稱保持標籤唯一；同名但 id 不同時 MUST 合併為較早建立者並更新收據引用。
+
+#### Scenario: 兩台裝置各建同名標籤
+- **WHEN** 兩台裝置各自建立「餐飲」標籤並先後同步
+- **THEN** 只保留較早建立的標籤，兩邊收據的標籤引用都指向它，另一筆被軟刪除
+
+### Requirement: Account Isolation
+系統 MUST NOT 把一個帳號的本機資料上傳到另一個帳號。
+
+#### Scenario: 同一裝置改登入另一帳號
+- **WHEN** 本機資料屬於帳號 A，使用者改以帳號 B 登入
+- **THEN** 系統先提示將清除本機資料；使用者確認後清空本機並下載帳號 B 的資料，取消則登出且不上傳任何資料
+
+#### Scenario: 登出
+- **WHEN** 使用者登出
+- **THEN** 本機資料保留且不再同步
+
+### Requirement: Server Access Control
+同步用的資料 MUST 僅能透過 Hono 同步端點存取，且每個請求只能讀寫自己的資料。
+
+#### Scenario: 未登入存取同步端點
+- **WHEN** 未帶登入身分的請求呼叫上傳或下載
+- **THEN** 伺服器回應 401 且不回傳任何資料
+
+#### Scenario: 直接存取 collection
+- **WHEN** 瀏覽器以 PocketBase SDK 直接讀寫同步用的 collection
+- **THEN** 請求被拒絕
+
+#### Scenario: 跨使用者隔離
+- **WHEN** 使用者 A 的請求涉及使用者 B 的 `client_id`
+- **THEN** 伺服器只在 A 的資料範圍內處理，不讀取或修改 B 的紀錄
