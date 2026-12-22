@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { haptic } from "@/lib/haptic";
 import { computed, ref } from "vue";
 import { Delete } from "lucide-vue-next";
 
@@ -93,6 +94,7 @@ function syncState() {
 }
 
 function handleKeypadPress(key: string) {
+  haptic.tap();
   // 錯誤狀態下，僅允許點擊 AC 重置
   if (isError.value) {
     if (key === "AC" || key === "C") {

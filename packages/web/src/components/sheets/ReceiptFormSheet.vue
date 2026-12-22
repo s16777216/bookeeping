@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { haptic } from "@/lib/haptic";
 import { computed, nextTick, ref, watch } from "vue";
 import { ulid } from "ulid";
 import { Plus, Trash2, Layers, Receipt, ArrowRight } from "lucide-vue-next";
@@ -197,6 +198,7 @@ function close() {
 function handleDelete() {
   if (!props.initialEdge) return;
   if (window.confirm("確定要刪除此筆收據嗎？此操作將會移除這筆紀錄。")) {
+    haptic.warn();
     emit("delete", props.initialEdge.id);
     close();
   }
@@ -314,6 +316,7 @@ function submit() {
       return;
     }
 
+    haptic.success();
     emit("submit", {
       id: props.initialEdge?.id,
       from_node_id: fromId.value,
@@ -352,6 +355,7 @@ function submit() {
       return;
     }
 
+    haptic.success();
     emit("submit", {
       id: props.initialEdge?.id,
       from_node_id: fromId.value,
