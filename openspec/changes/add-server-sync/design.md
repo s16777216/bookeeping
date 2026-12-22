@@ -1,0 +1,75 @@
+## Architecture
+
+```
+瀏覽器（Dexie）──► Nginx ──► PocketBase ──(/api/custom/sync/*)──► Hono ──(superuser)──► PocketBase collections
+   本機優先                  解析身分，帶入 X-User-Id           LWW、去重、分頁          nodes / edges / tags
+```
+
+- 前端只與同源 `/api/custom/sync/*` 通訊；Nginx 與 pb_hooks 轉接層已涵蓋 `/api/custom/`，不需調整。
+- Hono 以 `X-User-Id` 作為唯一身分來源，並以 Superuser 身分讀寫 PocketBase；使用者無法直接存取同步用的 collection。
+
+## Decisions
+
+### 儲存：PocketBase collections，僅供 Hono 存取
+新增 `nodes`、`edges`、`tags` 三個 collection（由 `pb_hooks` 或 migration 建立，容器重建後一致），皆含 `user`（relation 至 `users`，必填）與 `client_id`（前端 ULID，文字）；`(user, client_id)` 唯一索引。所有 API rule 設為 `null`（僅 Superuser），瀏覽器不能繞過 Hono 直接讀寫，避免繞過 LWW 與驗證。
+
+不直接使用 ULID 作為 PocketBase `id`：預設 id 規則為 15 碼小寫英數，且 ULID 大小寫會造成對映麻煩，故另存 `client_id`。
+
+欄位與前端型別一一對應（`updated_at`、`is_deleted`、`executed_at` 等原樣保存；`tag_ids`、`items` 為 JSON）。`edges` 的 `from_node_id`、`to_node_id`、`tag_ids` 存的是 `client_id`，不使用 relation，因為同步到達順序不保證且軟刪除的節點仍需保留。
+
+### 為何用 Hono 端點而不是前端直接打 PocketBase
+需要「單筆 upsert＋逐筆 LWW 判定＋標籤去重」。PocketBase batch 為全有或全無，單筆因 LWW 被拒會使整批失敗；由 Hono 逐筆處理並回報每筆結果較單純。這也符合先前設計中 Hono 承接「需要自訂邏輯」的分工。
+
+### 同步協定
+- `POST /api/custom/sync/push`：body 為 `{ nodes: [], edges: [], tags: [] }`，每種最多 200 筆。回傳每筆結果：`accepted`、`stale`（伺服器版本較新，略過）、`duplicate_tag`（附上正規 `canonical` 的 `client_id`）。
+- `GET /api/custom/sync/pull?cursor=<json>&limit=500`：以各 collection PocketBase 內建的 `updated`（伺服器時間）作為游標，回傳 `{ nodes, edges, tags, cursor, hasMore }`。游標以 `updated >= cursor` 查詢並依 `(updated, id)` 排序，用戶端套用具冪等性，故同毫秒邊界不會漏資料。
+- 游標使用伺服器時間而非裝置的 `updated_at`，避免裝置時鐘誤差造成漏拉。
+
+### 衝突：單筆最後寫入者勝，由伺服器強制
+Hono 在 upsert 時比較請求的 `updated_at` 與伺服器版本，較舊或相等者回 `stale` 並不覆蓋。用戶端套用遠端變更時採同一規則（遠端 `updated_at` 較新才覆蓋）。個人記帳衝突罕見，不做欄位合併。
+已知風險：`updated_at` 來自裝置時鐘，時鐘錯誤的裝置可能壓過較新的修改。接受此風險；Hono 對明顯超前伺服器時間（超過 5 分鐘）的 `updated_at` 以伺服器時間截斷。
+
+### 刪除
+沿用軟刪除（`is_deleted`），同步時保留墓碑；伺服器不提供實體刪除。
+
+### 本機待上傳追蹤
+Dexie 升級至 v3（每個資料庫各自升級）：
+- 三張資料表新增 `dirty`（0／1，數字才能建立索引）
+- 新增 `sync_meta` 表（key／value）：`cursor`、`lastSyncedAt`、`seedOnly`；訪客資料庫另有 `claimedBy`
+
+以 Dexie table hooks 於本機寫入時設 `dirty = 1`；同步套用遠端資料時透過旗標略過 hook，避免回音。上傳成功後只在該筆 `updated_at` 仍等於上傳當時的值時才清除 `dirty`，避免吞掉上傳期間的新修改。
+
+### 觸發時機與執行
+登入完成、App 回到前景（`visibilitychange`）、網路恢復（`online`）、本機寫入後防抖 3 秒、設定頁手動。同一時間只允許一輪同步（single-flight）；失敗採指數退避，不顯示錯誤彈窗，只在設定頁顯示狀態。順序固定為：先上傳再下載；套用時依 標籤 → 節點 → 收據 於單一 Dexie transaction 內寫入，避免參照中斷。
+未登入、離線或收到 401 時直接略過，不影響本機功能。
+
+### 第一次登入的合併（訪客資料庫 → 帳號資料庫）
+「本機」指尚未被認領的訪客資料庫；帳號資料庫本身只與伺服器同步，不需合併。
+- `seedOnly`（存於訪客資料庫）：`seedInitialData` 完成後設為 `true`，任何使用者寫入（非同步套用）即設為 `false`。
+- 雲端為空：把訪客資料全部寫入帳號資料庫並上傳（含種子，視為使用者的初始資料）。
+- 雲端有資料且 `seedOnly = true`：捨棄訪客種子，改採雲端資料，避免各裝置重複出現一組預設節點。
+- 雲端有資料且 `seedOnly = false`：兩邊取聯集（id 不同故不衝突）；標籤依 `normalized_name` 去重。節點可能出現同名重複，由使用者自行封存，不做自動推測合併。
+- 合併完成後，在訪客資料庫寫入 `claimedBy = <userId>` 並清空其資料表，之後另一帳號登入不會再次認領同一份資料。
+
+### 標籤去重
+本機有 `&normalized_name` 唯一索引，且伺服器也以 `(user, normalized_name)`（僅非刪除）檢查。遇到同名但 id 不同：保留 ULID 較小（較早建立）者為正規標籤，將另一筆的 `tag_ids` 引用改指向正規標籤、受影響收據標為 `dirty`，並軟刪除重複者。
+
+### 每帳號獨立本機資料庫
+- 命名：訪客沿用既有的 `LedgerGraphDatabase`；登入帳號使用 `LedgerGraphDatabase:<userId>`，schema 與 v3 升級相同。
+- `db` 由模組單例改為「使用中資料庫」的存取點（`getDb()`／`switchDb(name)`）；切換時關閉舊連線、開啟新連線，並讓圖論引擎重新載入資料。
+- 「使用中資料庫」記錄在 localStorage（`activeDb`），啟動時據此開啟，不依賴登入狀態。因此登出後仍續用最後的資料庫，離線記帳照常，變更保留為待上傳。
+- 登入時：若登入帳號即使用中資料庫的擁有者，直接同步；否則切換到該帳號的資料庫（不存在則建立並從伺服器下載）。原使用中資料庫原封不動保留，其待上傳的變更不會被送到新帳號，待該帳號再次登入時才上傳。
+- 同步引擎只會把「使用中資料庫」的內容送到「該資料庫擁有者」的帳號，兩者不一致時一律先切換，不存在跨帳號上傳的路徑。
+- 舊帳號資料庫會留在裝置上；清除功能不在本變更範圍。
+
+### `receipt_no`
+僅為顯示用的隨機碼，不具唯一性、不參與同步判斷；同步時原樣保存。
+
+## Risks
+
+- Hono 需新增 `POCKETBASE_URL` 與 Superuser 憑證（`compose.yml` 目前只傳給 pocketbase 容器）；憑證只留在內網，不發布 port。
+- 初次同步資料量大時需分批上傳／下載；個人記帳預期為數千筆以內，分頁即可。
+- `updated_at` 依賴裝置時鐘，詳見「衝突」一節。
+- 每個帳號各佔一份 IndexedDB 容量，且舊帳號資料庫不會自動清除；個人記帳資料量小，暫不處理。
+- `db` 改為可切換後，所有直接引用 `db` 的地方（圖論引擎、種子、測試）都需改為透過存取點取得。
+- 同步的 collection 結構日後變動需為加欄位式相容；用戶端忽略未知欄位。
