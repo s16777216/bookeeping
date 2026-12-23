@@ -218,8 +218,6 @@ small,
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--bg-container);
-  border-radius: 8px;
 }
 .grow {
   flex: 1;
