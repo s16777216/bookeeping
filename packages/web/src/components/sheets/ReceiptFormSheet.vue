@@ -492,13 +492,13 @@ function submit() {
       <CalculatorKeypad ref="keypadRef" @change="handleCalculatorChange" />
 
       <label>
-        執行時間
-        <BaseInput v-model="dateTimeValue" class="datetime-input" type="datetime-local" />
+        標題
+        <BaseInput v-model="memo" placeholder="例如：全聯週末採買、好市多" />
       </label>
 
       <label>
-        標題
-        <BaseInput v-model="memo" placeholder="例如：全聯週末採買、好市多" />
+        執行時間
+        <BaseInput v-model="dateTimeValue" class="datetime-input" type="datetime-local" />
       </label>
 
       <label class="toggle">
