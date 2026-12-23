@@ -11,7 +11,7 @@
 ## Decisions
 
 ### 儲存：PocketBase collections，僅供 Hono 存取
-新增 `nodes`、`edges`、`tags` 三個 collection（由 `pb_hooks` 或 migration 建立，容器重建後一致），皆含 `user`（relation 至 `users`，必填）與 `client_id`（前端 ULID，文字）；`(user, client_id)` 唯一索引。所有 API rule 設為 `null`（僅 Superuser），瀏覽器不能繞過 Hono 直接讀寫，避免繞過 LWW 與驗證。
+新增 `nodes`、`edges`、`tags` 三個 collection，以 `packages/pocketbase/pb_migrations/` 的 JS migration 建立（`serve` 時自動套用、只執行一次、有版本紀錄；不用 `onBootstrap`，那會每次啟動都執行）。`entrypoint.sh` 需加上 `--migrationsDir=/pb_migrations`，Dockerfile 需複製該目錄（未指定時預設目錄位於不可寫的執行檔旁）。皆含 `user`（relation 至 `users`，必填、`cascadeDelete`）與 `client_id`（前端 ULID，文字）；`(user, client_id)` 唯一索引。另須明確宣告 `created`／`updated` 兩個 autodate 欄位（新增的基礎 collection 不會自帶），`updated` 為 `onCreate` 與 `onUpdate` 皆開，並為 `updated` 建索引。所有 API rule 設為 `null`（僅 Superuser），瀏覽器不能繞過 Hono 直接讀寫，避免繞過 LWW 與驗證。
 
 不直接使用 ULID 作為 PocketBase `id`：預設 id 規則為 15 碼小寫英數，且 ULID 大小寫會造成對映麻煩，故另存 `client_id`。
 
@@ -24,6 +24,17 @@
 - `POST /api/custom/sync/push`：body 為 `{ nodes: [], edges: [], tags: [] }`，每種最多 200 筆。回傳每筆結果：`accepted`、`stale`（伺服器版本較新，略過）、`duplicate_tag`（附上正規 `canonical` 的 `client_id`）。
 - `GET /api/custom/sync/pull?cursor=<json>&limit=500`：以各 collection PocketBase 內建的 `updated`（伺服器時間）作為游標，回傳 `{ nodes, edges, tags, cursor, hasMore }`。游標以 `updated >= cursor` 查詢並依 `(updated, id)` 排序，用戶端套用具冪等性，故同毫秒邊界不會漏資料。
 - 游標使用伺服器時間而非裝置的 `updated_at`，避免裝置時鐘誤差造成漏拉。
+- 游標為不透明字串，必須原樣使用 PocketBase 回傳的 `updated`（形如 `2026-12-23 02:48:32.602Z`），前端與 Hono 不得以 `toISOString()` 等方式重新格式化：改成 `T` 分隔的 ISO 格式去篩選不會報錯，但結果會是空的，造成漏資料。
+- 單頁筆數上限為 1000（PocketBase 會截斷），預設 `limit=500`。
+
+### 已驗證（PocketBase 0.40.6 實測）
+- JS migration 以 `--migrationsDir` 指定目錄後，啟動時自動建立 collection、欄位與索引。
+- 規則為 `null` 時匿名請求回 403；`(user, client_id)` 重複寫入被拒絕（`validation_not_unique`）。
+- `updated` 於新增與更新時由伺服器設定，客戶端傳入值被忽略；120 筆連續寫入未出現同毫秒的 `updated`（低頻下的結果，仍保留 `>=` 與冪等套用）。
+- `updated >= '<原字串>'` 篩選可用；以 `client_id='A' || client_id='B'` 串接可一次查多筆。
+- Batch API 預設停用（403），本設計不使用批次。
+- Superuser token 約 1 天有效；`Authorization` 直接放 token 或加 `Bearer` 皆可。
+- PocketBase 會悄悄轉換錯誤型別（例如 `updated_at: "abc"` 存成 0），不會報錯，因此 Hono 必須自行驗證上傳資料的型別與範圍。
 
 ### 衝突：單筆最後寫入者勝，由伺服器強制
 Hono 在 upsert 時比較請求的 `updated_at` 與伺服器版本，較舊或相等者回 `stale` 並不覆蓋。用戶端套用遠端變更時採同一規則（遠端 `updated_at` 較新才覆蓋）。個人記帳衝突罕見，不做欄位合併。
@@ -67,7 +78,7 @@ Dexie 升級至 v3（每個資料庫各自升級）：
 
 ## Risks
 
-- Hono 需新增 `POCKETBASE_URL` 與 Superuser 憑證（`compose.yml` 目前只傳給 pocketbase 容器）；憑證只留在內網，不發布 port。
+- Hono 需新增 `POCKETBASE_URL` 與 Superuser 憑證（`compose.yml` 目前只傳給 pocketbase 容器）；憑證只留在內網，不發布 port。Hono 快取 Superuser token，到期或收到 401 時重新登入。
 - 初次同步資料量大時需分批上傳／下載；個人記帳預期為數千筆以內，分頁即可。
 - `updated_at` 依賴裝置時鐘，詳見「衝突」一節。
 - 每個帳號各佔一份 IndexedDB 容量，且舊帳號資料庫不會自動清除；個人記帳資料量小，暫不處理。
