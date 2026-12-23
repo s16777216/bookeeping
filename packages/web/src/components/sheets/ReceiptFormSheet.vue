@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { haptic } from "@/lib/haptic";
+import { vHaptic } from "@/directives/haptic";
 import { computed, nextTick, ref, watch } from "vue";
 import { ulid } from "ulid";
 import { Plus, Trash2, Layers, Receipt, ArrowRight } from "lucide-vue-next";
@@ -586,13 +587,14 @@ function submit() {
         <button
           v-if="isEditMode"
           type="button"
+          v-haptic
           class="delete-btn"
           @click="handleDelete"
         >
           <Trash2 :size="15" />
           刪除收據
         </button>
-        <button class="submit" type="button" @click="submit">
+        <button v-haptic class="submit" type="button" @click="submit">
           儲存
           {{
             mode === "items" && totalItemsAmount > 0
