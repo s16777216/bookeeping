@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Receipt, Network, Plus, WalletCards, Clock, Settings } from "lucide-vue-next";
 import { useAuth } from "@/composables/useAuth";
+import { useSync } from "@/composables/useSync";
 
 type Tab = "ledger" | "graph" | "nodes" | "pending" | "settings";
 
@@ -13,6 +14,7 @@ const props = defineProps<{
 const showPendingTab = false;
 
 const { isLoggedIn } = useAuth();
+const { attention, pending } = useSync();
 
 const emit = defineEmits<{
   (e: "changeTab", tab: Tab): void;
@@ -80,7 +82,12 @@ const emit = defineEmits<{
     >
       <span class="nav-icon">
         <Settings :size="20" :stroke-width="props.currentTab === 'settings' ? 2.25 : 1.75" />
-        <span v-if="isLoggedIn" class="login-dot" aria-label="已登入"></span>
+        <span
+          v-if="isLoggedIn"
+          class="login-dot"
+          :class="{ attention }"
+          :aria-label="attention ? (pending > 0 ? '有尚未上傳的變更' : '遠端有新的變更') : '已登入'"
+        ></span>
       </span>
       <span class="nav-label">設定</span>
     </button>
@@ -162,6 +169,10 @@ const emit = defineEmits<{
   border-radius: 50%;
   background: var(--accent-income);
   border: 2px solid var(--bg-surface);
+}
+
+.login-dot.attention {
+  background: var(--accent-attention);
 }
 
 .nav-label {

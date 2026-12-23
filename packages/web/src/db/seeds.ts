@@ -1,8 +1,10 @@
 import { ulid } from "ulid";
-import { db } from "@/db";
+import { getDb } from "@/db";
+import { setMeta } from "@/db/sync-meta";
 import type { FinanceNode, FinanceEdge, FinanceTag } from "@/types/finance";
 
 export async function seedInitialData(force = false): Promise<void> {
+  const db = getDb();
   const nodeCount = await db.nodes.count();
   if (nodeCount > 0 && !force) return;
   if (force)
@@ -149,7 +151,8 @@ export async function seedInitialData(force = false): Promise<void> {
     ]),
     edge(xiaomingId, bankId, 500, null, "小明待還代墊款", [advanceTagId]),
   ];
-  await db.transaction("rw", db.nodes, db.edges, db.tags, async () => {
+  await db.transaction("rw", [db.nodes, db.edges, db.tags, db.sync_meta], async () => {
+    await setMeta(db, "seedAt", now);
     await db.nodes.bulkAdd(defaultNodes);
     await db.tags.bulkAdd(tags);
     await db.edges.bulkAdd(edges);

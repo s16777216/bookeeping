@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "dexie": "^4.4.7",
+    "ios-haptics": "^3.4.0",
     "lucide-vue-next": "^1.0.0",
     "pocketbase": "^0.29.0",
     "sharp": "^0.35.6",

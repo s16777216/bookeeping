@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { haptic } from "@/lib/haptic";
+import { vHaptic } from "@/directives/haptic";
 import { computed, ref } from "vue";
 import { Delete } from "lucide-vue-next";
 
@@ -382,6 +383,7 @@ defineExpose({
       <!-- Row 1: AC/C, ⌫, %, ÷ -->
       <button
         type="button"
+        v-haptic
         class="keypad-btn key-func"
         :class="{ 'key-c': clearButtonText === 'C' }"
         @click="handleKeypadPress(clearButtonText)"
@@ -390,6 +392,7 @@ defineExpose({
       </button>
       <button
         type="button"
+        v-haptic
         class="keypad-btn key-func btn-backspace"
         title="退格（亦可於上方數字左滑）"
         @click="handleKeypadPress('⌫')"
@@ -398,6 +401,7 @@ defineExpose({
       </button>
       <button
         type="button"
+        v-haptic
         class="keypad-btn key-func"
         title="百分比"
         @click="handleKeypadPress('%')"
@@ -406,6 +410,7 @@ defineExpose({
       </button>
       <button
         type="button"
+        v-haptic
         class="keypad-btn key-op"
         :class="{ active: activeOperator === '÷' && waitingForOperand }"
         @click="handleKeypadPress('÷')"
@@ -416,6 +421,7 @@ defineExpose({
       <!-- Row 2: 7, 8, 9, × -->
       <button
         type="button"
+        v-haptic
         class="keypad-btn key-num"
         @click="handleKeypadPress('7')"
       >
@@ -423,6 +429,7 @@ defineExpose({
       </button>
       <button
         type="button"
+        v-haptic
         class="keypad-btn key-num"
         @click="handleKeypadPress('8')"
       >
@@ -430,6 +437,7 @@ defineExpose({
       </button>
       <button
         type="button"
+        v-haptic
         class="keypad-btn key-num"
         @click="handleKeypadPress('9')"
       >
@@ -437,6 +445,7 @@ defineExpose({
       </button>
       <button
         type="button"
+        v-haptic
         class="keypad-btn key-op"
         :class="{ active: activeOperator === '×' && waitingForOperand }"
         @click="handleKeypadPress('×')"
@@ -447,6 +456,7 @@ defineExpose({
       <!-- Row 3: 4, 5, 6, - -->
       <button
         type="button"
+        v-haptic
         class="keypad-btn key-num"
         @click="handleKeypadPress('4')"
       >
@@ -454,6 +464,7 @@ defineExpose({
       </button>
       <button
         type="button"
+        v-haptic
         class="keypad-btn key-num"
         @click="handleKeypadPress('5')"
       >
@@ -461,6 +472,7 @@ defineExpose({
       </button>
       <button
         type="button"
+        v-haptic
         class="keypad-btn key-num"
         @click="handleKeypadPress('6')"
       >
@@ -468,6 +480,7 @@ defineExpose({
       </button>
       <button
         type="button"
+        v-haptic
         class="keypad-btn key-op"
         :class="{ active: activeOperator === '-' && waitingForOperand }"
         @click="handleKeypadPress('-')"
@@ -478,6 +491,7 @@ defineExpose({
       <!-- Row 4: 1, 2, 3, + -->
       <button
         type="button"
+        v-haptic
         class="keypad-btn key-num"
         @click="handleKeypadPress('1')"
       >
@@ -485,6 +499,7 @@ defineExpose({
       </button>
       <button
         type="button"
+        v-haptic
         class="keypad-btn key-num"
         @click="handleKeypadPress('2')"
       >
@@ -492,6 +507,7 @@ defineExpose({
       </button>
       <button
         type="button"
+        v-haptic
         class="keypad-btn key-num"
         @click="handleKeypadPress('3')"
       >
@@ -499,6 +515,7 @@ defineExpose({
       </button>
       <button
         type="button"
+        v-haptic
         class="keypad-btn key-op"
         :class="{ active: activeOperator === '+' && waitingForOperand }"
         @click="handleKeypadPress('+')"
@@ -509,6 +526,7 @@ defineExpose({
       <!-- Row 5: 0 (跨雙格), ., = -->
       <button
         type="button"
+        v-haptic
         class="keypad-btn key-num key-zero"
         @click="handleKeypadPress('0')"
       >
@@ -516,6 +534,7 @@ defineExpose({
       </button>
       <button
         type="button"
+        v-haptic
         class="keypad-btn key-num"
         @click="handleKeypadPress('.')"
       >
@@ -523,6 +542,7 @@ defineExpose({
       </button>
       <button
         type="button"
+        v-haptic
         class="keypad-btn key-op key-equal"
         :class="{ 'pulse-attention': !isEvaluated }"
         title="結算金額"

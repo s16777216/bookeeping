@@ -40,6 +40,10 @@ services:
     restart: unless-stopped
     environment:
       INTERNAL_SECRET: ${INTERNAL_SECRET:?INTERNAL_SECRET is required}
+      # 同步功能以 Superuser 身分存取 PocketBase；缺少帳密時只停用同步，其他路由照常
+      POCKETBASE_URL: http://pocketbase:8090
+      PB_SUPERUSER_EMAIL: ${PB_SUPERUSER_EMAIL:-}
+      PB_SUPERUSER_PASSWORD: ${PB_SUPERUSER_PASSWORD:-}
     # 不發布 port，也不加入 tunnel network：只有同一個 compose 網路內的 PocketBase 可達
     networks:
       - default
