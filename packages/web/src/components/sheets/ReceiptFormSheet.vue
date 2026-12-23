@@ -90,11 +90,6 @@ const totalItemsAmount = computed(() =>
   items.value.reduce((sum, item) => sum + (item.amount || 0), 0),
 );
 
-/** 把執行時間設成此刻 */
-function setNow() {
-  dateTimeValue.value = toDateTimeInputValue(new Date());
-}
-
 
 function handleCalculatorChange(payload: {
   amount: number;
@@ -498,10 +493,7 @@ function submit() {
 
       <label>
         執行時間
-        <span class="datetime-row">
-          <BaseInput v-model="dateTimeValue" class="datetime-input" type="datetime-local" />
-          <button type="button" class="now-btn" @click="setNow">現在</button>
-        </span>
+        <BaseInput v-model="dateTimeValue" class="datetime-input" type="datetime-local" />
       </label>
 
       <label>
@@ -670,35 +662,13 @@ function submit() {
   color: var(--text-secondary);
 }
 
-.datetime-row {
-  display: flex;
-  gap: 8px;
-  align-items: stretch;
-}
-
 /* iOS 的 datetime-local 預設會縮成內容寬度，且空值時高度會塌陷 */
 .datetime-input {
-  flex: 1;
+  width: 100%;
   min-width: 0;
   min-height: 38px;
   appearance: none;
   -webkit-appearance: none;
-}
-
-.now-btn {
-  flex-shrink: 0;
-  padding: 0 14px;
-  border: 1px solid var(--border-light);
-  border-radius: 8px;
-  background: var(--bg-surface);
-  color: var(--text-primary);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.now-btn:active {
-  transform: scale(0.97);
 }
 
 /* 多品項明細編輯區 */
