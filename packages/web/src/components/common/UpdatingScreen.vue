@@ -16,7 +16,7 @@
   justify-content: center;
   gap: 16px;
   /* 與啟動畫面同一個底色，看起來是接續的 */
-  background: var(--bg-splash);
+  background: var(--bg-color);
   color: var(--text-secondary);
   font-size: 14px;
 }

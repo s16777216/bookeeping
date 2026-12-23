@@ -41,7 +41,7 @@ const { googleAvailable, busy, error, loginWithGoogle } = useAuth();
   justify-content: space-between;
   align-items: center;
   /* 與啟動畫面、更新中畫面同一個底色，開啟時看起來是接續的 */
-  background: var(--bg-splash);
+  background: var(--bg-color);
   padding: calc(48px + env(safe-area-inset-top, 0px)) 28px
     calc(32px + env(safe-area-inset-bottom, 0px));
 }

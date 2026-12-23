@@ -1,6 +1,7 @@
 /* Paperless Graph Ledger Design System */
 :root {
-  --bg-color: #FBFBFA;
+  /* 整頁底色，與啟動畫面一致（PWA manifest 與 iOS 開屏圖的底色為靜態值，需手動保持相同：#F2F0E0） */
+  --bg-color: #F2F0E0;
   --bg-surface: #FFFFFF;
   --bg-container: #F3F4F3;
   --bg-subtle: #EEEEED;
@@ -20,8 +21,6 @@
   --action-primary-hover: #333333;
   --accent-expense-border: #F2CACA;
   --accent-income-glow: rgba(45, 90, 39, 0.4);
-  /* 啟動畫面與更新中畫面的底色（PWA manifest 的 theme/background_color 為靜態值，需手動對齊） */
-  --bg-splash: #F3F0E1;
   /* 彈出視窗與選單後方的遮罩 */
   --scrim: rgba(0, 0, 0, 0.45);
   
