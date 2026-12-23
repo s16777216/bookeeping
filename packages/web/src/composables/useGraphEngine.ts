@@ -2,6 +2,7 @@ import { computed, getCurrentScope, onScopeDispose, ref } from "vue";
 import { ulid } from "ulid";
 import { getDb, onDbSwitch } from "@/db";
 import { seedInitialData } from "@/db/seeds";
+import { DEFAULT_NODE_COLOR } from "@/lib/nodeColors";
 import type {
   CounterpartyBalance,
   FinanceEdge,
@@ -152,7 +153,7 @@ export function useGraphEngine() {
       name: payload.name.trim(),
       owner: payload.owner,
       icon: payload.icon || (payload.owner === "me" ? "landmark" : "tag"),
-      color: payload.color || "#111827",
+      color: payload.color || DEFAULT_NODE_COLOR,
       currency: payload.currency || "TWD",
       updated_at: now,
       is_deleted: false,

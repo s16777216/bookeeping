@@ -122,7 +122,7 @@ onUnmounted(() => {
 .sheet-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.45);
+  background: var(--scrim);
   backdrop-filter: blur(2px);
   -webkit-backdrop-filter: blur(2px);
   z-index: 1000;
@@ -135,10 +135,10 @@ onUnmounted(() => {
 .sheet-container {
   width: 100%;
   max-width: 520px;
-  background: var(--bg-surface, #fff);
+  background: var(--bg-surface);
   border-top-left-radius: 20px;
   border-top-right-radius: 20px;
-  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.15);
+  box-shadow: var(--shadow-up-lg);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -166,8 +166,8 @@ onUnmounted(() => {
   padding: 12px 20px 8px;
   cursor: grab;
   user-select: none;
-  background: var(--bg-surface, #fff);
-  border-bottom: 1px solid var(--border-light, #eee);
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-light);
   flex-shrink: 0;
   touch-action: none;
 }
@@ -175,7 +175,7 @@ onUnmounted(() => {
 .sheet-handle {
   width: 36px;
   height: 4px;
-  background: var(--border-light, #ccc);
+  background: var(--border-light);
   border-radius: 2px;
   margin: 0 auto 10px;
 }
@@ -190,7 +190,7 @@ onUnmounted(() => {
   font-size: 16px;
   font-weight: 700;
   margin: 0;
-  color: var(--text-primary, #111);
+  color: var(--text-primary);
 }
 
 .close-btn {
@@ -198,7 +198,7 @@ onUnmounted(() => {
   border: none;
   font-size: 16px;
   cursor: pointer;
-  color: var(--text-secondary, #666);
+  color: var(--text-secondary);
   padding: 4px 8px;
   border-radius: 6px;
   display: flex;
@@ -207,7 +207,7 @@ onUnmounted(() => {
 }
 
 .close-btn:hover {
-  background: var(--border-light, #f0f0f0);
+  background: var(--border-light);
 }
 
 .sheet-body {
@@ -224,8 +224,8 @@ onUnmounted(() => {
 .sheet-footer {
   padding: 12px 20px;
   padding-bottom: max(16px, env(safe-area-inset-bottom, 16px));
-  background: var(--bg-surface, #fff);
-  border-top: 1px solid var(--border-light, #eee);
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border-light);
   flex-shrink: 0;
 }
 
