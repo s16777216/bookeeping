@@ -1,6 +1,6 @@
-import { computed, ref } from "vue";
+import { computed, getCurrentScope, onScopeDispose, ref } from "vue";
 import { ulid } from "ulid";
-import { db } from "@/db";
+import { getDb, onDbSwitch } from "@/db";
 import { seedInitialData } from "@/db/seeds";
 import type {
   CounterpartyBalance,
@@ -48,13 +48,13 @@ export function useGraphEngine() {
   async function refreshData(): Promise<void> {
     isLoading.value = true;
     try {
-      allNodes.value = await db.nodes.toArray();
+      allNodes.value = await getDb().nodes.toArray();
       nodes.value = allNodes.value.filter((node) => !node.is_deleted);
-      allTags.value = await db.tags.toArray();
+      allTags.value = await getDb().tags.toArray();
       tags.value = allTags.value
         .filter((tag) => !tag.is_deleted)
         .sort((a, b) => a.name.localeCompare(b.name, "zh-TW"));
-      const activeEdges = (await db.edges.toArray()).filter(
+      const activeEdges = (await getDb().edges.toArray()).filter(
         (edge) => !edge.is_deleted,
       );
       edges.value = activeEdges.sort((a, b) => {
@@ -157,7 +157,7 @@ export function useGraphEngine() {
       updated_at: now,
       is_deleted: false,
     };
-    await db.nodes.add(node);
+    await getDb().nodes.add(node);
     await refreshData();
     return node;
   }
@@ -165,7 +165,7 @@ export function useGraphEngine() {
     id: string,
     updates: Partial<Omit<FinanceNode, "id" | "updated_at">>,
   ): Promise<void> {
-    await db.nodes.update(id, { ...updates, updated_at: Date.now() });
+    await getDb().nodes.update(id, { ...updates, updated_at: Date.now() });
     await refreshData();
   }
   async function archiveNode(id: string): Promise<void> {
@@ -197,7 +197,7 @@ export function useGraphEngine() {
       updated_at: now,
       is_deleted: false,
     };
-    await db.edges.add(edge);
+    await getDb().edges.add(edge);
     await refreshData();
     return edge;
   }
@@ -205,7 +205,7 @@ export function useGraphEngine() {
     id: string,
     updates: Partial<Omit<FinanceEdge, "id" | "updated_at">>,
   ): Promise<void> {
-    await db.edges.update(id, { ...updates, updated_at: Date.now() });
+    await getDb().edges.update(id, { ...updates, updated_at: Date.now() });
     await refreshData();
   }
   async function completeEdge(
@@ -225,13 +225,13 @@ export function useGraphEngine() {
     const trimmed = name.trim();
     const normalizedName = normalizeTagName(trimmed);
     if (!trimmed) throw new Error("標籤名稱不可為空白");
-    const existing = await db.tags
+    const existing = await getDb().tags
       .where("normalized_name")
       .equals(normalizedName)
       .first();
     if (existing) {
       if (existing.is_deleted) {
-        await db.tags.update(existing.id, {
+        await getDb().tags.update(existing.id, {
           is_deleted: false,
           updated_at: Date.now(),
         });
@@ -247,7 +247,7 @@ export function useGraphEngine() {
       updated_at: Date.now(),
       is_deleted: false,
     };
-    await db.tags.add(tag);
+    await getDb().tags.add(tag);
     await refreshData();
     return tag;
   }
@@ -255,12 +255,12 @@ export function useGraphEngine() {
     const trimmed = name.trim();
     const normalizedName = normalizeTagName(trimmed);
     if (!trimmed) throw new Error("標籤名稱不可為空白");
-    const conflict = await db.tags
+    const conflict = await getDb().tags
       .where("normalized_name")
       .equals(normalizedName)
       .first();
     if (conflict && conflict.id !== id) throw new Error("已有同名標籤");
-    await db.tags.update(id, {
+    await getDb().tags.update(id, {
       name: trimmed,
       normalized_name: normalizedName,
       updated_at: Date.now(),
@@ -268,9 +268,13 @@ export function useGraphEngine() {
     await refreshData();
   }
   async function archiveTag(id: string): Promise<void> {
-    await db.tags.update(id, { is_deleted: true, updated_at: Date.now() });
+    await getDb().tags.update(id, { is_deleted: true, updated_at: Date.now() });
     await refreshData();
   }
+
+  // 同步切換使用中的資料庫後重新載入畫面資料
+  const stopWatchingDb = onDbSwitch(() => void refreshData());
+  if (getCurrentScope()) onScopeDispose(stopWatchingDb);
 
   async function resetToDefaults(): Promise<void> {
     await seedInitialData(true);
