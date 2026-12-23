@@ -12,6 +12,8 @@
   --accent-income-bg: #EAF4E8;
   --accent-expense: #A52A2A;
   --accent-expense-bg: #FDEEEE;
+  /* 提醒色：有待上傳或遠端領先的變更時，導覽列小點使用 */
+  --accent-attention: #C77700;
   
   --border-light: #E5E5E2;
   --border-dashed: #D3D3CE;
