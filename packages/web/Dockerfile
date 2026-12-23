@@ -20,7 +20,7 @@ COPY packages/web/src ./src
 COPY --from=version /version.txt /tmp/version.txt
 RUN GIT_SHA="$(cat /tmp/version.txt)" npm run build
 
-FROM nginx:1.30.5-alpine3.24@sha256:bf3201ab56f23e5954646379c775d511fc466e9f11376d9725361064ad07ed35
+FROM nginx:1.31-alpine3.24@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8
 
 COPY packages/web/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=builder /app/packages/web/dist /usr/share/nginx/html
