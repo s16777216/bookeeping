@@ -22,8 +22,8 @@
 
 ### 同步協定
 - `POST /api/custom/sync/push`：body 為 `{ nodes: [], edges: [], tags: [] }`，每種最多 200 筆。回傳每筆結果：`accepted`、`stale`（伺服器版本較新，略過）、`duplicate_tag`（附上正規 `canonical` 的 `client_id`）。
-- `GET /api/custom/sync/pull?cursor=<json>&limit=500`：以各 collection PocketBase 內建的 `updated`（伺服器時間）作為游標，回傳 `{ nodes, edges, tags, cursor, hasMore }`。游標以 `updated >= cursor` 查詢並依 `(updated, id)` 排序，用戶端套用具冪等性，故同毫秒邊界不會漏資料。
-- `GET /api/custom/sync/status?cursor=<json>`：只回傳該使用者在游標之後的變更筆數 `{ nodes, edges, tags, total }`，不回傳任何資料內容。以 `updated > cursor`（嚴格大於）計數，並以 `perPage=1` 讀取 PocketBase 的 `totalItems`；沒有游標（從未同步）時計算該使用者的全部筆數。由於每輪同步固定「先上傳再下載」，同步結束時游標已涵蓋自己上傳的紀錄，不會把自己的變更算成遠端領先。計數只用於提示，同毫秒邊界的誤差不影響資料正確性。
+- `GET /api/custom/sync/pull?cursor=<json>&limit=500`：以各 collection PocketBase 內建的 `updated`（伺服器時間）作為游標，回傳 `{ nodes, edges, tags, cursor, hasMore }`。游標為各 collection 最後一筆的 `(updated, id)` 複合位置，查詢條件為嚴格大於該位置（`updated > u || (updated = u && id > id)`）並依 `(updated, id)` 排序，因此不會重複最後一筆，同毫秒的紀錄也不會漏；用戶端套用仍保持冪等。
+- `GET /api/custom/sync/status?cursor=<json>`：只回傳該使用者在游標之後的變更筆數 `{ nodes, edges, tags, total }`，不回傳任何資料內容。以同樣的複合游標條件計數，並以 `perPage=1` 讀取 PocketBase 的 `totalItems`；沒有游標（從未同步）時計算該使用者的全部筆數。由於每輪同步固定「先上傳再下載」，同步結束時游標已涵蓋自己上傳的紀錄，不會把自己的變更算成遠端領先。因為使用複合游標，同毫秒的紀錄也能精確計數。
 - 游標使用伺服器時間而非裝置的 `updated_at`，避免裝置時鐘誤差造成漏拉。
 - 游標為不透明字串，必須原樣使用 PocketBase 回傳的 `updated`（形如 `2026-12-23 02:48:32.602Z`），前端與 Hono 不得以 `toISOString()` 等方式重新格式化：改成 `T` 分隔的 ISO 格式去篩選不會報錯，但結果會是空的，造成漏資料。
 - 單頁筆數上限為 1000（PocketBase 會截斷），預設 `limit=500`。
@@ -34,7 +34,7 @@
 - `updated` 於新增與更新時由伺服器設定，客戶端傳入值被忽略；120 筆連續寫入未出現同毫秒的 `updated`（低頻下的結果，仍保留 `>=` 與冪等套用）。
 - `updated >= '<原字串>'` 篩選可用；以 `client_id='A' || client_id='B'` 串接可一次查多筆。
 - Batch API 預設停用（403），本設計不使用批次。
-- Superuser token 約 1 天有效；`Authorization` 直接放 token 或加 `Bearer` 皆可。
+- Superuser token 約 1 天有效；`Authorization` 直接放 token 或加 `Bearer` 皆可。**token 失效時 PocketBase 回 403（視為未登入），不是 401**，因此 Hono 對 401 與 403 都要重新登入（只重試一次）。
 - PocketBase 會悄悄轉換錯誤型別（例如 `updated_at: "abc"` 存成 0），不會報錯，因此 Hono 必須自行驗證上傳資料的型別與範圍。
 
 ### 衝突：單筆最後寫入者勝，由伺服器強制
@@ -72,7 +72,7 @@ Dexie 升級至 v3（每個資料庫各自升級）：
 - 合併完成後，在訪客資料庫寫入 `claimedBy = <userId>` 並清空其資料表，之後另一帳號登入不會再次認領同一份資料。
 
 ### 標籤去重
-本機有 `&normalized_name` 唯一索引，且伺服器也以 `(user, normalized_name)`（僅非刪除）檢查。遇到同名但 id 不同：保留 ULID 較小（較早建立）者為正規標籤，將另一筆的 `tag_ids` 引用改指向正規標籤、受影響收據標為 `dirty`，並軟刪除重複者。
+本機有 `&normalized_name` 唯一索引，且伺服器也以 `(user, normalized_name)`（僅非刪除）檢查。遇到同名但 id 不同：伺服器端以「先到者為正規標籤」，後上傳的回 `duplicate_tag` 並附上 `canonical`；用戶端據此把另一筆的 `tag_ids` 引用改指向正規標籤、受影響收據標為 `dirty`，並軟刪除重複者。第一次同步合併（兩邊都是本機資料）時，用戶端以 ULID 較小（較早建立）者為正規標籤。
 
 ### 每帳號獨立本機資料庫
 - 命名：訪客沿用既有的 `LedgerGraphDatabase`；登入帳號使用 `LedgerGraphDatabase:<userId>`，schema 與 v3 升級相同。
