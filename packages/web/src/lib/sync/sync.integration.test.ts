@@ -190,7 +190,8 @@ describe("兩台裝置同步同一帳號", () => {
     expect(await countDirty(a)).toBe(0);
     await syncDb(b, api);
     expect(await b.nodes.count()).toBe(1100);
-  });
+    // 1100 筆要分 6 批上傳、3 頁下載，慢的機器接近預設的 5 秒上限，所以放寬
+  }, 30_000);
 
   it("伺服器拒收的資料會解除待上傳標記並計入 invalid", async () => {
     const { apiFor } = server();
