@@ -14,11 +14,11 @@
 
 ## 2. 前端本機層
 
-- [ ] Dexie v3：`dirty` 欄位與索引、`sync_meta` 表、既有資料升級
-- [ ] 資料庫存取點改為可切換（`getDb`／`switchDb`，命名 `LedgerGraphDatabase[:<userId>]`），`activeDb` 記於 localStorage；圖論引擎、種子與測試改用存取點，切換後重新載入
-- [ ] Table hooks 標記 `dirty`、套用遠端資料時略過
-- [ ] `seedOnly` 旗標（種子寫入設 true、使用者寫入設 false）
-- [ ] 訪客資料庫認領：`claimedBy` 標記並清空資料表
+- [x] Dexie v3：`dirty` 欄位與索引、`sync_meta` 表、既有資料升級
+- [x] 資料庫存取點改為可切換（`getDb`／`switchDb`，命名 `LedgerGraphDatabase[:<userId>]`），`activeDb` 記於 localStorage；圖論引擎、種子與測試改用存取點，切換後重新載入
+- [x] Table hooks 標記 `dirty`、套用遠端資料時略過
+- [x] `seedOnly` 判斷（改為記錄 `seedAt`，所有紀錄的 `updated_at` 仍等於它即視為只有種子，免去在 hook 內寫入另一張表）
+- [x] 訪客資料庫認領：`claimedBy` 標記並清空資料表
 
 ## 3. 同步引擎
 
