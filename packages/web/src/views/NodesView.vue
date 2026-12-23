@@ -147,7 +147,7 @@ small,
   border-radius: 8px;
   padding: 8px 12px;
   background: var(--text-primary);
-  color: #fff;
+  color: var(--text-on-accent);
   cursor: pointer;
   font-size: 13px;
   font-weight: 600;
@@ -182,7 +182,7 @@ small,
 .tab-btn.active {
   background: var(--bg-container);
   color: var(--text-primary);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  box-shadow: var(--shadow-sm);
 }
 .group h3 {
   font-size: 13px;
@@ -209,7 +209,7 @@ small,
 .node-card:hover {
   border-color: var(--text-primary);
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+  box-shadow: var(--shadow-md);
 }
 .node-icon {
   font-size: 24px;

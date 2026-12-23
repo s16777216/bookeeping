@@ -113,7 +113,7 @@ const emit = defineEmits<{
   padding-top: 8px;
   padding-bottom: max(16px, env(safe-area-inset-bottom, 16px));
   z-index: 500;
-  box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.03);
+  box-shadow: var(--shadow-up-sm);
 }
 
 .nav-item {
@@ -152,7 +152,7 @@ const emit = defineEmits<{
   padding: 0 3px;
   border-radius: 999px;
   background: var(--accent-expense);
-  color: #fff;
+  color: var(--text-on-accent);
   font-size: 9px;
   font-weight: 700;
   display: flex;
@@ -189,7 +189,7 @@ const emit = defineEmits<{
   height: 52px;
   border-radius: 10px;
   background-color: var(--text-primary);
-  color: #ffffff;
+  color: var(--text-on-accent);
   border: 3px solid var(--bg-surface);
   box-shadow: var(--shadow-float);
   display: flex;
@@ -201,7 +201,7 @@ const emit = defineEmits<{
 
 .nav-fab-btn:hover {
   transform: scale(1.06);
-  background-color: #333333;
+  background-color: var(--action-primary-hover);
 }
 
 .nav-fab-btn:active {

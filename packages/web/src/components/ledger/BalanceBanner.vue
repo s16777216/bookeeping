@@ -87,7 +87,7 @@ function formatAmount(amount: number): string {
   background-image: linear-gradient(
     to right,
     var(--border-dashed) 50%,
-    rgba(255, 255, 255, 0) 0%
+    transparent 0%
   );
   background-position: top;
   background-size: 8px 1px;

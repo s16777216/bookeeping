@@ -114,7 +114,7 @@ function goToday(): void {
 .cal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.4);
+  background: var(--scrim);
   z-index: 800;
   display: flex;
   align-items: flex-end;
@@ -184,7 +184,7 @@ function goToday(): void {
 }
 .cal-close {
   background: var(--text-primary);
-  color: #fff;
+  color: var(--text-on-accent);
 }
 .cal-grid {
   display: grid;
@@ -220,7 +220,7 @@ function goToday(): void {
 }
 .cal-day.is-selected {
   background: var(--text-primary);
-  color: #fff;
+  color: var(--text-on-accent);
   font-weight: 700;
 }
 .cal-day .dot {
@@ -234,7 +234,7 @@ function goToday(): void {
   background: var(--text-secondary);
 }
 .cal-day.is-selected .dot {
-  background: #fff;
+  background: var(--bg-surface);
 }
 .cal-today {
   width: 100%;

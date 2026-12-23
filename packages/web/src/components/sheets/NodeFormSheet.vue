@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import type { FinanceNode, NodeOwner } from "@/types/finance";
+import { DEFAULT_NODE_COLOR } from "@/lib/nodeColors";
 import BaseSheet from "@/components/sheets/BaseSheet.vue";
 import NodeIcon from "@/components/common/NodeIcon.vue";
 import BaseInput from "@/components/common/BaseInput.vue";
@@ -30,7 +31,7 @@ const emit = defineEmits<{
 
 const name = ref("");
 const icon = ref("landmark");
-const color = ref("#111827");
+const color = ref(DEFAULT_NODE_COLOR);
 /** 是否為我的帳戶（勾選 = 我的帳戶，不勾 = 外部對象） */
 const isMine = ref(false);
 const isPickerOpen = ref(false);
@@ -53,12 +54,12 @@ watch(
       if (props.node) {
         name.value = props.node.name;
         icon.value = props.node.icon || "landmark";
-        color.value = props.node.color || "#111827";
+        color.value = props.node.color || DEFAULT_NODE_COLOR;
         isMine.value = props.node.owner === "me";
       } else {
         name.value = "";
         icon.value = "landmark";
-        color.value = "#111827";
+        color.value = DEFAULT_NODE_COLOR;
         isMine.value = (props.defaultOwner ?? "external") === "me";
       }
       error.value = "";
@@ -195,11 +196,11 @@ async function archive() {
 }
 
 .error-msg {
-  color: #e53e3e;
+  color: var(--accent-expense);
   font-size: 12px;
   margin: 0;
   padding: 8px 12px;
-  background: #fff5f5;
+  background: var(--accent-expense-bg);
   border-radius: 8px;
 }
 
@@ -212,7 +213,7 @@ async function archive() {
 .field-group label {
   font-size: 12px;
   font-weight: 600;
-  color: var(--text-secondary, #666);
+  color: var(--text-secondary);
 }
 
 .field-group label.checkbox-row {
@@ -221,7 +222,7 @@ async function archive() {
   gap: 8px;
   font-size: 14px;
   font-weight: 600;
-  color: var(--text-primary, #111);
+  color: var(--text-primary);
   cursor: pointer;
 }
 
@@ -229,7 +230,7 @@ async function archive() {
   width: 18px;
   height: 18px;
   padding: 0;
-  accent-color: var(--text-primary, #111);
+  accent-color: var(--text-primary);
   cursor: pointer;
   flex-shrink: 0;
 }
@@ -273,7 +274,7 @@ async function archive() {
 
 .hint {
   font-size: 11px;
-  color: var(--text-secondary, #888);
+  color: var(--text-secondary);
 }
 
 .form-actions {
@@ -313,17 +314,17 @@ async function archive() {
 }
 
 .btn.primary {
-  background: var(--text-primary, #111);
-  color: #fff;
+  background: var(--text-primary);
+  color: var(--text-on-accent);
 }
 
 .btn.danger-outline {
   background: transparent;
-  color: #e53e3e;
-  border: 1px solid #fed7d7;
+  color: var(--accent-expense);
+  border: 1px solid var(--accent-expense-border);
 }
 
 .btn.danger-outline:hover {
-  background: #fff5f5;
+  background: var(--accent-expense-bg);
 }
 </style>
