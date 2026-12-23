@@ -2,15 +2,15 @@
 
 ## 1. 後端
 
-- [ ] PocketBase：以 `pb_migrations` 建立 `nodes`／`edges`／`tags` collection（含 `user`、`client_id`、`created`／`updated` autodate、唯一索引、rule 全為 `null`）
-- [ ] PocketBase 映像：Dockerfile 複製 `pb_migrations`，`entrypoint.sh` 加 `--migrationsDir=/pb_migrations`
-- [ ] Hono：`PocketBaseStore` 介面與實作（以 Superuser 憑證呼叫 PocketBase REST，快取 token、401 時重新登入）
-- [ ] Hono：上傳資料的型別與範圍驗證（PocketBase 會悄悄轉換錯誤型別）
-- [ ] Hono：`POST /internal/sync/push`（逐筆 upsert、LWW、時間截斷、`duplicate_tag`）
-- [ ] Hono：`GET /internal/sync/pull`（游標、分頁、`hasMore`）
-- [ ] Hono：`GET /internal/sync/status`（游標之後的變更筆數，嚴格大於、只回計數、未登入 401）
-- [ ] Hono 單元測試：LWW、stale、標籤去重、分頁與游標（游標原字串往返不被改格式）、status 計數（含自己上傳後同步完成為 0、無游標回總數）、型別驗證、Superuser token 過期重登、未登入 401、跨使用者隔離
-- [ ] `compose.yml`／Dockerfile：Hono 取得 `POCKETBASE_URL` 與 Superuser 憑證
+- [x] PocketBase：以 `pb_migrations` 建立 `nodes`／`edges`／`tags` collection（含 `user`、`client_id`、`created`／`updated` autodate、唯一索引、rule 全為 `null`）
+- [x] PocketBase 映像：Dockerfile 複製 `pb_migrations`，`entrypoint.sh` 加 `--migrationsDir=/pb_migrations`
+- [x] Hono：`PocketBaseStore` 介面與實作（以 Superuser 憑證呼叫 PocketBase REST，快取 token、401 時重新登入）
+- [x] Hono：上傳資料的型別與範圍驗證（PocketBase 會悄悄轉換錯誤型別）
+- [x] Hono：`POST /internal/sync/push`（逐筆 upsert、LWW、時間截斷、`duplicate_tag`）
+- [x] Hono：`GET /internal/sync/pull`（游標、分頁、`hasMore`）
+- [x] Hono：`GET /internal/sync/status`（游標之後的變更筆數，嚴格大於、只回計數、未登入 401）
+- [x] Hono 單元測試：LWW、stale、標籤去重、分頁與游標（游標原字串往返不被改格式）、status 計數（含自己上傳後同步完成為 0、無游標回總數）、型別驗證、Superuser token 過期重登、未登入 401、跨使用者隔離
+- [x] `compose.yml`／Dockerfile：Hono 取得 `POCKETBASE_URL` 與 Superuser 憑證
 
 ## 2. 前端本機層
 
