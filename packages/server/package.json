@@ -9,7 +9,7 @@
     "start": "node dist/main.js"
   },
   "dependencies": {
-    "@hono/node-server": "^2.1.12",
+    "@hono/node-server": "^2.1.13",
     "hono": "^5.0.3"
   },
   "devDependencies": {
