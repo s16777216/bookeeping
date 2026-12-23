@@ -246,8 +246,8 @@ async function archive() {
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: var(--bg-surface-soft, #f8f9fa);
-  border: 1px solid var(--border-light, #e9ecef);
+  background-color: var(--bg-container);
+  border: 1px solid var(--border-light);
   border-radius: 10px;
   color: var(--text-primary);
   cursor: pointer;
