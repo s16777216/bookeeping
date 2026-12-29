@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from "vue";
 import { useAuth } from "@/composables/useAuth";
 import { useAppUpdate } from "@/composables/useAppUpdate";
+import { useSync } from "@/composables/useSync";
 import type { UpdateCheckResult } from "@/lib/updateCheck";
 
 const {
@@ -15,6 +16,31 @@ const {
   refreshAuthMethods,
 } = useAuth();
 const { checkNow, applyUpdate } = useAppUpdate();
+const sync = useSync();
+
+const syncBusy = computed(() => sync.syncing.value || sync.checking.value);
+
+const ownerText = computed(() => {
+  if (sync.ownsActiveDb.value) return "此帳號";
+  return sync.dbOwner.value === null ? "訪客（只在這台裝置）" : "另一個帳號";
+});
+const ownerHint = computed(() => {
+  if (sync.ownsActiveDb.value) return "";
+  return sync.dbOwner.value === null
+    ? "目前的資料還是訪客資料，按下「立即同步」後會併入此帳號。"
+    : "目前的資料屬於另一個帳號，按下「立即同步」會切換到此帳號的資料；那份資料的變更不會被上傳。";
+});
+
+function formatTime(ts: number | null): string {
+  if (ts === null) return "尚未同步";
+  return new Date(ts).toLocaleString("zh-TW", {
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
+}
 
 /** 後端版本；離線或後端沒回應時為空字串，不顯示 */
 const serverVersion = ref("");
@@ -115,6 +141,57 @@ async function update() {
       </section>
 
       <section class="settings-section">
+        <h2>同步</h2>
+        <template v-if="isLoggedIn">
+          <dl class="sync-status">
+            <div>
+              <dt>目前資料屬於</dt>
+              <dd>{{ ownerText }}</dd>
+            </div>
+            <div>
+              <dt>待上傳</dt>
+              <dd :class="{ attention: sync.pending.value > 0 }">{{ sync.pending.value }} 筆</dd>
+            </div>
+            <div v-if="sync.remoteAhead.value">
+              <dt>遠端領先</dt>
+              <dd :class="{ attention: sync.remoteAhead.value.total > 0 }">
+                {{ sync.remoteAhead.value.total }} 筆
+                <span class="checked-at">（{{ formatTime(sync.remoteAhead.value.checkedAt) }} 檢查）</span>
+              </dd>
+            </div>
+            <div>
+              <dt>上次同步</dt>
+              <dd>{{ formatTime(sync.lastSyncedAt.value) }}</dd>
+            </div>
+          </dl>
+          <p v-if="ownerHint" class="note">{{ ownerHint }}</p>
+          <p v-if="!sync.online.value" class="note">目前離線，需要網路才能同步。</p>
+          <div class="sync-actions">
+            <button
+              class="btn"
+              type="button"
+              :disabled="syncBusy || !sync.online.value || !sync.ownsActiveDb.value"
+              @click="sync.check"
+            >
+              {{ sync.checking.value ? "檢查中…" : "檢查遠端" }}
+            </button>
+            <button
+              class="btn primary"
+              type="button"
+              :disabled="syncBusy || !sync.online.value"
+              @click="sync.sync"
+            >
+              {{ sync.syncing.value ? "同步中…" : "立即同步" }}
+            </button>
+          </div>
+          <p v-if="!sync.ownsActiveDb.value" class="note">同步一次後才能檢查遠端。</p>
+          <p v-if="sync.message.value" class="note" role="status">{{ sync.message.value }}</p>
+          <p v-if="sync.error.value" class="error" role="alert">{{ sync.error.value }}</p>
+        </template>
+        <p v-else class="note">登入後可同步到其他裝置。</p>
+      </section>
+
+      <section class="settings-section">
         <h2>關於</h2>
         <div class="version font-mono">
           <p>版本 {{ version }} · {{ builtAt }}</p>
@@ -208,6 +285,47 @@ async function update() {
 .error {
   font-size: 13px;
   color: var(--accent-expense);
+}
+
+.sync-status {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+}
+
+.sync-status > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.sync-status dt {
+  color: var(--text-secondary);
+}
+
+.sync-status dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--text-primary);
+  text-align: right;
+}
+
+.sync-status dd.attention {
+  color: var(--accent-attention);
+}
+
+.checked-at {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.sync-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
 }
 
 .version {

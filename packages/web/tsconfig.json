@@ -21,5 +21,7 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src/**/*.ts", "src/**/*.d.ts", "src/**/*.tsx", "src/**/*.vue"]
+  "include": ["src/**/*.ts", "src/**/*.d.ts", "src/**/*.tsx", "src/**/*.vue"],
+  // 整合測試會直接引用 packages/server 的原始碼；web 的 Docker 建置只有 packages/web，型別檢查需略過（vitest 仍會執行）
+  "exclude": ["src/**/*.integration.test.ts"]
 }

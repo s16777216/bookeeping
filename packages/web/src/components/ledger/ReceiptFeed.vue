@@ -68,7 +68,7 @@ const props = defineProps<{
   border-radius: 999px;
   padding: 10px 18px;
   background: var(--text-primary);
-  color: #fff;
+  color: var(--text-on-accent);
   font-size: 13px;
   cursor: pointer;
 }

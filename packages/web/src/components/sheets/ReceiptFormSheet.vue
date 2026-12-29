@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { haptic } from "@/lib/haptic";
+import { vHaptic } from "@/directives/haptic";
+import { dayWithCurrentTime, resolveDateTime, toDateTimeInputValue } from "@/lib/datetime";
 import { computed, nextTick, ref, watch } from "vue";
 import { ulid } from "ulid";
 import { Plus, Trash2, Layers, Receipt, ArrowRight } from "lucide-vue-next";
@@ -64,9 +66,10 @@ const fromId = ref("");
 const toId = ref("");
 const memo = ref("");
 const executed = ref(true);
-/** 執行日期（YYYY-MM-DD，供 date input 用）與當日時刻（儲存時沿用） */
-const dateValue = ref("");
-const timeRef = ref(new Date());
+/** 執行時間（datetime-local 的值：YYYY-MM-DDTHH:mm，本地時間） */
+const dateTimeValue = ref("");
+/** 編輯時的原始執行時間戳記；欄位沒被改動時沿用它，避免單純開啟再儲存就把秒數洗掉 */
+const originalExecutedAt = ref<number | null>(null);
 const selectedTags = ref<string[]>([]);
 const tagInput = ref("");
 const managingTags = ref(false);
@@ -87,17 +90,6 @@ const totalItemsAmount = computed(() =>
   items.value.reduce((sum, item) => sum + (item.amount || 0), 0),
 );
 
-function toDateInputValue(d: Date): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
-}
-
-function combineDateTime(dateStr: string, time: Date): number {
-  const [y, m, d] = dateStr.split("-").map(Number);
-  return new Date(y, m - 1, d, time.getHours(), time.getMinutes(), time.getSeconds()).getTime();
-}
 
 function handleCalculatorChange(payload: {
   amount: number;
@@ -220,9 +212,9 @@ watch(
         memo.value = edge.memo || "";
         executed.value = Boolean(edge.executed_at);
         selectedTags.value = [...(edge.tag_ids || [])];
-        const base = new Date(edge.executed_at ?? edge.created_at);
-        dateValue.value = toDateInputValue(base);
-        timeRef.value = base;
+        const base = edge.executed_at ?? edge.created_at;
+        originalExecutedAt.value = base;
+        dateTimeValue.value = toDateTimeInputValue(new Date(base));
 
         if (edge.items && edge.items.length > 0) {
           mode.value = "items";
@@ -267,8 +259,8 @@ watch(
         memo.value = "";
         executed.value = true;
         selectedTags.value = [];
-        dateValue.value = toDateInputValue(props.defaultDate ?? new Date());
-        timeRef.value = new Date();
+        originalExecutedAt.value = null;
+        dateTimeValue.value = toDateTimeInputValue(dayWithCurrentTime(props.defaultDate ?? new Date()));
       }
     }
   },
@@ -300,14 +292,13 @@ function submit() {
     return;
   }
 
-  if (!dateValue.value) {
-    error.value = "請選擇執行日期";
+  const resolved = resolveDateTime(dateTimeValue.value, originalExecutedAt.value);
+  if (resolved === null) {
+    error.value = "請選擇執行日期與時間";
     return;
   }
 
-  const executedTimestamp = executed.value
-    ? combineDateTime(dateValue.value, timeRef.value)
-    : null;
+  const executedTimestamp = executed.value ? resolved : null;
 
   if (mode.value === "single") {
     const value = amount.value;
@@ -501,13 +492,13 @@ function submit() {
       <CalculatorKeypad ref="keypadRef" @change="handleCalculatorChange" />
 
       <label>
-        執行日期
-        <BaseInput v-model="dateValue" type="date" />
+        標題
+        <BaseInput v-model="memo" placeholder="例如：全聯週末採買、好市多" />
       </label>
 
       <label>
-        標題
-        <BaseInput v-model="memo" placeholder="例如：全聯週末採買、好市多" />
+        執行時間
+        <BaseInput v-model="dateTimeValue" class="datetime-input" type="datetime-local" />
       </label>
 
       <label class="toggle">
@@ -586,13 +577,14 @@ function submit() {
         <button
           v-if="isEditMode"
           type="button"
+          v-haptic
           class="delete-btn"
           @click="handleDelete"
         >
           <Trash2 :size="15" />
           刪除收據
         </button>
-        <button class="submit" type="button" @click="submit">
+        <button v-haptic class="submit" type="button" @click="submit">
           儲存
           {{
             mode === "items" && totalItemsAmount > 0
@@ -649,7 +641,7 @@ function submit() {
   background: var(--bg-container);
   color: var(--text-primary);
   font-weight: 600;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  box-shadow: var(--shadow-sm);
 }
 
 .node-selectors {
@@ -668,6 +660,15 @@ function submit() {
   gap: 4px;
   font-size: 12px;
   color: var(--text-secondary);
+}
+
+/* iOS 的 datetime-local 預設會縮成內容寬度，且空值時高度會塌陷 */
+.datetime-input {
+  width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  appearance: none;
+  -webkit-appearance: none;
 }
 
 /* 多品項明細編輯區 */
@@ -772,7 +773,7 @@ function submit() {
 .item-amount-display.selected {
   border-color: var(--text-primary);
   background: var(--text-primary);
-  color: #fff;
+  color: var(--text-on-accent);
 }
 .item-amount-display.need-calc {
   border-style: dashed;
@@ -881,7 +882,7 @@ function submit() {
 }
 .chip-btn.selected {
   background: var(--text-primary);
-  color: #fff;
+  color: var(--text-on-accent);
   border-color: var(--text-primary);
 }
 .empty-hint {
@@ -926,7 +927,7 @@ function submit() {
   transition: all 0.15s ease;
 }
 .delete-btn:hover {
-  background: rgba(239, 68, 68, 0.08);
+  background: var(--accent-expense-bg);
   border-color: var(--accent-expense);
 }
 .submit {
@@ -936,7 +937,7 @@ function submit() {
   font-weight: 600;
   border-radius: 10px;
   background: var(--text-primary);
-  color: #fff;
+  color: var(--text-on-accent);
   border: 0;
   cursor: pointer;
   transition: opacity 0.15s ease;

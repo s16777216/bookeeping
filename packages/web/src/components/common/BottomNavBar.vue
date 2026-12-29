@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Receipt, Network, Plus, WalletCards, Clock, Settings } from "lucide-vue-next";
 import { useAuth } from "@/composables/useAuth";
+import { useSync } from "@/composables/useSync";
 
 type Tab = "ledger" | "graph" | "nodes" | "pending" | "settings";
 
@@ -13,6 +14,7 @@ const props = defineProps<{
 const showPendingTab = false;
 
 const { isLoggedIn } = useAuth();
+const { attention, pending } = useSync();
 
 const emit = defineEmits<{
   (e: "changeTab", tab: Tab): void;
@@ -80,7 +82,12 @@ const emit = defineEmits<{
     >
       <span class="nav-icon">
         <Settings :size="20" :stroke-width="props.currentTab === 'settings' ? 2.25 : 1.75" />
-        <span v-if="isLoggedIn" class="login-dot" aria-label="已登入"></span>
+        <span
+          v-if="isLoggedIn"
+          class="login-dot"
+          :class="{ attention }"
+          :aria-label="attention ? (pending > 0 ? '有尚未上傳的變更' : '遠端有新的變更') : '已登入'"
+        ></span>
       </span>
       <span class="nav-label">設定</span>
     </button>
@@ -106,7 +113,7 @@ const emit = defineEmits<{
   padding-top: 8px;
   padding-bottom: max(16px, env(safe-area-inset-bottom, 16px));
   z-index: 500;
-  box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.03);
+  box-shadow: var(--shadow-up-sm);
 }
 
 .nav-item {
@@ -145,7 +152,7 @@ const emit = defineEmits<{
   padding: 0 3px;
   border-radius: 999px;
   background: var(--accent-expense);
-  color: #fff;
+  color: var(--text-on-accent);
   font-size: 9px;
   font-weight: 700;
   display: flex;
@@ -164,6 +171,10 @@ const emit = defineEmits<{
   border: 2px solid var(--bg-surface);
 }
 
+.login-dot.attention {
+  background: var(--accent-attention);
+}
+
 .nav-label {
   font-size: 10px;
   letter-spacing: 0.02em;
@@ -178,7 +189,7 @@ const emit = defineEmits<{
   height: 52px;
   border-radius: 10px;
   background-color: var(--text-primary);
-  color: #ffffff;
+  color: var(--text-on-accent);
   border: 3px solid var(--bg-surface);
   box-shadow: var(--shadow-float);
   display: flex;
@@ -190,7 +201,7 @@ const emit = defineEmits<{
 
 .nav-fab-btn:hover {
   transform: scale(1.06);
-  background-color: #333333;
+  background-color: var(--action-primary-hover);
 }
 
 .nav-fab-btn:active {

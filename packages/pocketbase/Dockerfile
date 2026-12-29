@@ -25,6 +25,7 @@ RUN apk add --no-cache ca-certificates \
 
 COPY --from=fetch /tmp/pocketbase /usr/local/bin/pocketbase
 COPY pb_hooks /pb_hooks
+COPY pb_migrations /pb_migrations
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod 755 /usr/local/bin/entrypoint.sh
 

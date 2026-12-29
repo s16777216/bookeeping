@@ -296,7 +296,7 @@ function onKeydown(event: KeyboardEvent) {
   background: var(--bg-container);
   border: 1px solid var(--border-light);
   border-radius: 8px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--shadow-float);
   padding: 4px;
 }
 
