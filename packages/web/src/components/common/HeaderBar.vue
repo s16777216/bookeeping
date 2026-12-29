@@ -27,7 +27,7 @@
 .brand-logo {
   width: 24px;
   height: 24px;
-  border-radius: var(--radius-sm, 6px);
+  border-radius: var(--radius-sm);
   object-fit: cover;
 }
 
@@ -55,7 +55,7 @@
   height: 6px;
   border-radius: 50%;
   background-color: var(--accent-income);
-  box-shadow: 0 0 6px rgba(45, 90, 39, 0.4);
+  box-shadow: 0 0 6px var(--accent-income-glow);
 }
 
 .reset-btn {

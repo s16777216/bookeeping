@@ -149,7 +149,7 @@ const date = computed(() =>
 }
 .card:hover {
   border-color: var(--border-dashed);
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.04);
+  box-shadow: var(--shadow-md);
   transform: translateY(-1px);
 }
 .card:active {

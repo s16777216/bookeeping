@@ -1,6 +1,8 @@
 <script lang="ts">
+import { DEFAULT_NODE_COLOR } from "@/lib/nodeColors";
+
 export const AVAILABLE_COLORS = [
-  { hex: "#111827", label: "極簡墨黑" },
+  { hex: DEFAULT_NODE_COLOR, label: "極簡墨黑" },
   { hex: "#2D6A4F", label: "常青森綠" },
   { hex: "#1D4ED8", label: "深邃湛藍" },
   { hex: "#B45309", label: "陶土暖棕" },
@@ -24,7 +26,7 @@ const props = withDefaults(
   }>(),
   {
     modelValue: "tag",
-    color: "#111827",
+    color: DEFAULT_NODE_COLOR,
   }
 );
 
@@ -34,13 +36,13 @@ const emit = defineEmits<{
   (e: "close"): void;
 }>();
 
-const selectedColor = ref(props.color || "#111827");
+const selectedColor = ref(props.color || DEFAULT_NODE_COLOR);
 
 watch(
   () => [props.isOpen, props.color],
   ([isOpen, newColor]) => {
     if (isOpen) {
-      selectedColor.value = (newColor as string) || "#111827";
+      selectedColor.value = (newColor as string) || DEFAULT_NODE_COLOR;
     }
   },
   { immediate: true }
@@ -107,7 +109,7 @@ function selectIcon(key: string) {
   gap: 8px;
   padding: 2px 4px 14px;
   margin-bottom: 10px;
-  border-bottom: 1px solid var(--border-light, #e9ecef);
+  border-bottom: 1px solid var(--border-light);
 }
 
 .color-swatch-btn {
@@ -130,14 +132,14 @@ function selectIcon(key: string) {
 
 .color-swatch-btn.active {
   transform: scale(1.15);
-  box-shadow: 0 0 0 2px var(--bg-surface, #fff), 0 0 0 4px var(--text-primary, #111);
+  box-shadow: 0 0 0 2px var(--bg-surface), 0 0 0 4px var(--text-primary);
 }
 
 .swatch-indicator {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background-color: #ffffff;
+  background-color: var(--text-on-accent);
 }
 
 .icon-grid {
@@ -152,8 +154,8 @@ function selectIcon(key: string) {
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: var(--bg-container, #f3f4f3);
-  border: 1.5px solid var(--border-light, #e9ecef);
+  background-color: var(--bg-container);
+  border: 1.5px solid var(--border-light);
   border-radius: 10px;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -161,7 +163,7 @@ function selectIcon(key: string) {
 }
 
 .icon-grid-item:hover {
-  background-color: var(--bg-subtle, #eeeed);
+  background-color: var(--bg-subtle);
   transform: translateY(-1px);
 }
 
@@ -170,9 +172,9 @@ function selectIcon(key: string) {
 }
 
 .icon-grid-item.active {
-  border-color: var(--text-primary, #1a1a1a);
+  border-color: var(--text-primary);
   border-width: 2px;
-  background-color: var(--bg-surface, #fff);
-  box-shadow: var(--shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.04));
+  background-color: var(--bg-surface);
+  box-shadow: var(--shadow-sm);
 }
 </style>

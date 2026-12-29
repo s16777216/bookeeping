@@ -641,7 +641,7 @@ function submit() {
   background: var(--bg-container);
   color: var(--text-primary);
   font-weight: 600;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  box-shadow: var(--shadow-sm);
 }
 
 .node-selectors {
@@ -773,7 +773,7 @@ function submit() {
 .item-amount-display.selected {
   border-color: var(--text-primary);
   background: var(--text-primary);
-  color: #fff;
+  color: var(--text-on-accent);
 }
 .item-amount-display.need-calc {
   border-style: dashed;
@@ -882,7 +882,7 @@ function submit() {
 }
 .chip-btn.selected {
   background: var(--text-primary);
-  color: #fff;
+  color: var(--text-on-accent);
   border-color: var(--text-primary);
 }
 .empty-hint {
@@ -927,7 +927,7 @@ function submit() {
   transition: all 0.15s ease;
 }
 .delete-btn:hover {
-  background: rgba(239, 68, 68, 0.08);
+  background: var(--accent-expense-bg);
   border-color: var(--accent-expense);
 }
 .submit {
@@ -937,7 +937,7 @@ function submit() {
   font-weight: 600;
   border-radius: 10px;
   background: var(--text-primary);
-  color: #fff;
+  color: var(--text-on-accent);
   border: 0;
   cursor: pointer;
   transition: opacity 0.15s ease;

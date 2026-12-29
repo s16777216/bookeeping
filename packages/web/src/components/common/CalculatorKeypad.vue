@@ -675,7 +675,7 @@ defineExpose({
 }
 .key-equal {
   background: var(--text-primary);
-  color: #fff;
+  color: var(--text-on-accent);
   border: 0;
   font-size: 18px;
   font-weight: 700;
@@ -687,7 +687,7 @@ defineExpose({
 }
 .key-equal.pulse-attention {
   background: var(--text-primary);
-  color: #fff;
+  color: var(--text-on-accent);
   box-shadow: 0 0 0 2px var(--bg-surface), 0 0 0 4px var(--text-primary);
   animation: pulse-ring 1.8s infinite;
 }
